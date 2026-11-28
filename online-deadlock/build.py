@@ -172,7 +172,9 @@ def version_online_scripts(output):
     # Pages caches individual files. Keep the controllers and the wire protocol in one build.
     modules = ('campaign.mjs', 'room.mjs', 'rules.mjs', 'draft-data.mjs')
     controllers = ('code/js/first-draft.js', 'code/js/deadlock-draft.js', 'code/js/season.js', 'code/js/season-atmosphere.js', 'code/js/captain-portraits.js', 'code/js/chronos-secret.js', 'code/js/living-captains.js',
-                   'code/js/living-throne.js', 'code/js/season-cinematics.js', 'media/season/captain-motion-plates.js')
+                   'code/js/living-throne.js', 'code/js/season-cinematics.js', 'media/season/captain-motion-plates.js',
+                   'code/js/dynamic-world.js', 'media/season/territory-field.js',
+                   'code/js/deadlock-atmosphere.js', 'code/js/intro-atmosphere.js')
     scripts = tuple(f'online-deadlock/{name}' for name in modules) + controllers
     digest = hashlib.sha256()
     for file in scripts:

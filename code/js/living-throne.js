@@ -22,6 +22,14 @@
   const season = window.createSeasonAtmosphere(lightCanvas,'throne');
   const captains = window.createLivingCaptains(scene,compact);
   const draft = window.BobrsNewDraft;
+  const world = window.createTerritoryTimeline(scene);
+  const comparison = document.getElementById('compare');
+  let confirming = false;
+  new MutationObserver(() => {
+    const selecting = comparison.classList.contains('arcane-resolving');
+    if (selecting && !confirming) world.confirm();
+    confirming = selecting;
+  }).observe(comparison,{attributes:true,attributeFilter:['class']});
   scene.addEventListener('captain:received-card',event => {
     season.receive(event.detail);
     captains.receive(event.detail,draft.teams()[event.detail].length === 5);
@@ -34,19 +42,25 @@
   let ready = false;
   let held = false;
   let lastPortrait = -Infinity;
+  let frameCost = 16.7;
+  let slowSince = 0;
+  let economical = false;
+  let deferredResize = false;
 
   function pose(time, frozen = false) {
-    const counts = draft.teams().map(team => team.length);
+    const teams = draft.teams();
+    const counts = teams.map(team => team.length);
     const phase = draft.phase();
     const motion = captains.sample(time,scene.dataset.paletteSide,phase,counts,frozen);
-    return {motion,phase,progress:(counts[0]+counts[1])/10};
+    return {motion,phase,progress:(counts[0]+counts[1])/10,
+      territory:world.observe(time,teams,phase,scene.dataset.paletteSide,frozen)};
   }
 
-  function paint(time, {motion,phase,progress}) {
+  function paint(time, {motion,phase,progress,territory}) {
     const charge = phase==='summoning' ? .54 : progress;
     season.paint(time, scene.dataset.paletteSide, {
       reduced: reduced.matches, charge, convergence: Math.max(0,(progress-.70)*.75),
-      captainMotion: motion,
+      captainMotion: motion, world: territory,
     });
     context.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
     context.clearRect(0, 0, width, height);
@@ -67,7 +81,15 @@
     lastTime = now;
     elapsed += delta;
     accumulator += delta;
-    const interval = 1000 / (compact.matches ? 20 : 24);
+    if (delta) frameCost += (delta-frameCost)*.035;
+    if (!economical && frameCost>22) {
+      slowSince += delta;
+      if (slowSince>1500) {
+        economical = true;
+        fitAtmosphere();
+      }
+    } else if (!economical) slowSince = 0;
+    const interval = 1000 / (compact.matches ? 20 : economical ? 20 : 24);
     const atmosphereDue = accumulator >= interval;
     const poseInterval = 1000 / (captains.budgeted() ? 24 : compact.matches ? 30 : 60);
     const portraitDue = elapsed-lastPortrait >= poseInterval-.4;
@@ -89,7 +111,14 @@
 
   function sync() {
     const covered = isCovered();
-    if (!covered) held = false;
+    if (!covered) {
+      held = false;
+      delete scene.dataset.worldFrozen;
+      if (deferredResize) {
+        deferredResize = false;
+        fitBuffers();
+      }
+    }
     const useStill = covered || reduced.matches;
     if (useStill) {
       if (frame) cancelAnimationFrame(frame);
@@ -101,9 +130,8 @@
         const time = elapsed/1000;
         const frozen = pose(time,true);
         if (!reduced.matches) captains.paint(time,frozen.motion,true);
-        season.paint(time,scene.dataset.paletteSide,{
-          reduced:reduced.matches,captainMotion:frozen.motion,held:true,
-        });
+        // Keep the last presented atmosphere, including any discharge, pixel-for-pixel.
+        scene.dataset.worldFrozen = 'true';
         held = true;
       }
       if (reduced.matches) {
@@ -123,7 +151,13 @@
     }
   }
 
-  function resizeBuffer() {
+  function fitAtmosphere() {
+    const narrow = compact.matches || economical;
+    season.size(narrow ? 240 : 352,narrow ? 135 : 198);
+    scene.dataset.worldQuality = narrow ? 'compact' : 'full';
+  }
+
+  function fitBuffers() {
     const lightweight = compact.matches || reduced.matches;
     captains.size();
     const bufferWidth = lightweight ? 640 : 960;
@@ -131,8 +165,16 @@
     if (canvas.width !== bufferWidth || canvas.height !== bufferHeight) {
       canvas.width = bufferWidth;
       canvas.height = bufferHeight;
-      season.size(lightweight ? 240 : 352,lightweight ? 135 : 198);
     }
+    fitAtmosphere();
+  }
+
+  function resizeBuffer() {
+    if (held) {
+      deferredResize = true;
+      return;
+    }
+    fitBuffers();
     sync();
   }
 

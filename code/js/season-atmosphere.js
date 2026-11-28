@@ -5,6 +5,9 @@ window.createSeasonAtmosphere = (canvas, scene) => {
   const detail = new Image();
   map.src = media;
   detail.src = window.BobrsDetailMaps[scene];
+  const territoryMap = scene==='throne' && window.BobrsTerritoryField ? new Image() : null;
+  if (territoryMap) territoryMap.src = window.BobrsTerritoryField;
+  const atmospheric = scene!=='gate';
   const [ash, storm] = window.BobrsSeason.captains.map(({theme}) => theme.rgb.split(',').map(n => Number(n)/255));
   let renderer;
   let aspect = 16 / 9;
@@ -23,11 +26,20 @@ window.createSeasonAtmosphere = (canvas, scene) => {
     }
   `;
   const fragment = `
+    ${atmospheric ? '#define TERRITORIES' : ''}
+    ${territoryMap ? '#define HALL_RELIEF' : ''}
     precision mediump float;
     uniform sampler2D response, details;
     uniform float t, aspect, fade, charge, strike, approach;
     uniform vec2 energy, captainLight;
     uniform vec3 ash, storm;
+    #ifdef TERRITORIES
+    uniform vec2 territory, wake;
+    uniform vec3 cues;
+    #endif
+    #ifdef HALL_RELIEF
+    uniform sampler2D relief;
+    #endif
     varying vec2 uv;
 
     float hash(vec2 p) {
@@ -77,7 +89,48 @@ window.createSeasonAtmosphere = (canvas, scene) => {
       vec3 light = ash*(left+drift) + storm*(right+litBolt*.32)
         + mistColor*fog + vec3(1.,.57,.26)*torch;
       float opacity = clamp(left+right+litBolt*.32+torch+fog+drift,0.,.84);
-      gl_FragColor = vec4(light*fade,opacity*fade);
+      #ifdef TERRITORIES
+      // Light follows mapped surfaces and the floor. The centre stays neutral until both fronts meet.
+      float necropolis = territory.x;
+      float thunder = territory.y;
+      float spectral = smoothstep(2.42,3.20,necropolis);
+      float crest = smoothstep(3.35,4.65,thunder);
+      float airLane = field.b*(.17+.39*bank);
+      float floorLight = smoothstep(.55,.86,uv.y)*exp(-7.*abs(uv.x-.5));
+      float breath = .67+.33*sin(t*1.62+uv.y*12.+nearAir*4.);
+      float signalPath = .55+.45*sin(t*12.+nearAir*5.+uv.y*22.);
+      float leftRim = surface.r*(necropolis*.064 + wake.x*.215);
+      float rightRim = surface.g*(thunder*.057 + wake.y*.39);
+      float silverFog = airLane*surface.b*(necropolis + thunder)*.029;
+      float etch = 0.;
+      float conductor = 0.;
+      float spirits = 0.;
+      float lowerVeil = 0.;
+      #ifdef HALL_RELIEF
+      vec3 traced = texture2D(relief,vec2(.001+uv.x*.498,uv.y)).rgb;
+      vec3 far = texture2D(relief,vec2(.501+uv.x*.498,uv.y)).rgb;
+      etch = traced.r*smoothstep(.85,2.1,necropolis)*(.16+breath*.21+wake.x*.22);
+      spirits = far.r*spectral*(.17+bank*.43+breath*.09);
+      lowerVeil = traced.b*bank*(.09*necropolis + wake.x*.15);
+      // Modulate the painted channels, keeping their original branching and thickness.
+      conductor = traced.g*(.11*smoothstep(.65,1.6,thunder)+
+        (.20+signalPath*.38+crest*.20)*max(wake.y,strike*min(1.,thunder*.27))+thunder*.049);
+      #endif
+      float graves = leftRim+lowerVeil+etch;
+      float lightningField = rightRim+conductor;
+      float dust = airLane*spores*smoothstep(.45,1.40,necropolis)*.25;
+      float centrePulse = floorLight*(cues.x*.20+cues.y*.214)*(bank*.7+.3);
+      float travel = abs(abs(uv.x-.5) - (.36-.34*cues.z));
+      float collision = exp(-16.*travel)*(.35+.65*bank)*
+        smoothstep(.46,.91,uv.y)*cues.z;
+      float aftershock = floorLight*bank*pow(cues.z,2.)*.24;
+      vec3 crashColor = mix(ash,storm,smoothstep(.38,.62,uv.x));
+      light += ash*(graves+dust)+storm*lightningField
+        + vec3(.71,.72,.66)*(spirits+silverFog+centrePulse+aftershock)
+        + crashColor*collision*.48;
+      opacity += graves+lightningField+spirits+silverFog+dust+centrePulse+aftershock+collision*.48;
+      #endif
+      gl_FragColor = vec4(min(light,vec3(.86))*fade,clamp(opacity,0.,.87)*fade);
     }
   `;
 
@@ -103,7 +156,9 @@ window.createSeasonAtmosphere = (canvas, scene) => {
     const p = gl.getAttribLocation(program,'p');
     gl.enableVertexAttribArray(p);
     gl.vertexAttribPointer(p,2,gl.FLOAT,false,0,0);
-    for (const [unit, [name, image]] of [['response',map],['details',detail]].entries()) {
+    const sources = [['response',map],['details',detail]];
+    if (territoryMap) sources.push(['relief',territoryMap]);
+    for (const [unit, [name, image]] of sources.entries()) {
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,image);
@@ -112,7 +167,7 @@ window.createSeasonAtmosphere = (canvas, scene) => {
       gl.uniform1i(gl.getUniformLocation(program,name),unit);
     }
     const locations = Object.fromEntries(
-      ['t','aspect','fade','energy','charge','strike','approach','captainLight'].map(name=>[name,gl.getUniformLocation(program,name)])
+      ['t','aspect','fade','energy','charge','strike','approach','captainLight','territory','wake','cues'].map(name=>[name,gl.getUniformLocation(program,name)])
     );
     gl.uniform3fv(gl.getUniformLocation(program,'ash'),ash);
     gl.uniform3fv(gl.getUniformLocation(program,'storm'),storm);
@@ -134,12 +189,12 @@ window.createSeasonAtmosphere = (canvas, scene) => {
     landingPending = true;
   }
 
-  function paint(time, side, { reduced = false, proximity = 0, charge = 0, convergence = 0, captainMotion, held = false } = {}) {
+  function paint(time, side, { reduced = false, proximity = 0, charge = 0, convergence = 0, captainMotion, held = false, world } = {}) {
     if (reduced || proximity >= .98) {
       canvas.hidden = true;
       return;
     }
-    if (!map.naturalWidth || !detail.naturalWidth || canvas.width < 2) return;
+    if (!map.naturalWidth || !detail.naturalWidth || (territoryMap && !territoryMap.naturalWidth) || canvas.width < 2) return;
     if (renderer === undefined) {
       try { renderer = initialize(); }
       catch (error) {
@@ -187,6 +242,11 @@ window.createSeasonAtmosphere = (canvas, scene) => {
     gl.uniform1f(locations.strike,held ? 0 : lightning);
     gl.uniform2f(locations.captainLight,necromancy,voltage);
     gl.uniform2f(locations.energy,held ? .055 : left,held ? .035 : right);
+    if (atmospheric) {
+      gl.uniform2f(locations.territory,world?.levels[0] ?? 0,world?.levels[1] ?? 0);
+      gl.uniform2f(locations.wake,world?.wake[0] ?? 0,world?.wake[1] ?? 0);
+      gl.uniform3f(locations.cues,world?.centre ?? 0,world?.exchange ?? 0,world?.clash ?? 0);
+    }
     gl.drawArrays(gl.TRIANGLES,0,3);
   }
 
@@ -203,7 +263,7 @@ window.createSeasonAtmosphere = (canvas, scene) => {
     return t*t*(3-2*t);
   }
 
-  const ready = Promise.all([map.decode(),detail.decode()]).catch(()=>{});
+  const ready = Promise.all([map.decode(),detail.decode(),territoryMap?.decode()]).catch(()=>{});
   return { ready, size, paint, receive };
 };
 

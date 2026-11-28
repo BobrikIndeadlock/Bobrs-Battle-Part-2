@@ -3,6 +3,7 @@
   const movie = document.getElementById('movieFinal');
   const poster = document.getElementById('moviePoster');
   const deadlock = document.getElementById('dlPhase');
+  const hall = document.getElementById('scene');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const small = matchMedia('(max-width: 850px), (max-height: 500px)');
   const canvas = document.createElement('canvas');
@@ -15,6 +16,7 @@
   let last = 0;
   let frame = 0;
   let reacted = false;
+  let clashStarted = 0;
 
   function shown() {
     if (document.hidden || motion.matches || deadlock.classList.contains('active')) return null;
@@ -29,7 +31,12 @@
     if (now-last >= (small.matches ? 61 : 49)) {
       const time = (now-start)/1000;
       const entry = (1-Math.exp(-time*1.45))*Math.exp(-time*.39);
-      surface.paint(time, '', { charge: 1, convergence: .28+entry*.81 });
+      const age = (now-clashStarted)/1000;
+      const buildup = Math.max(0,1-Math.abs(age-.95)/1.5);
+      const clash = target===poster && clashStarted ? buildup*buildup : 0;
+      surface.paint(time, '', { charge: 1, convergence: .28+entry*.81,
+        world:target===poster ? {levels:[5,5],wake:[clash*.58,clash*.60],clash} : undefined,
+      });
       last = now;
     }
     frame = requestAnimationFrame(tick);
@@ -40,7 +47,11 @@
   }
 
   function sync() {
-    if (!movie.classList.contains('active')) reacted = false;
+    if (!movie.classList.contains('active')) {
+      reacted = false;
+      clashStarted = 0;
+      poster.classList.remove('world-clash');
+    }
     const next = shown();
     if (next!==target) {
       target = next;
@@ -58,9 +69,14 @@
       surface.ready.then(() => { ready = true; sync(); });
     }
     if (ready && !frame) {
-      const completed = document.getElementById('scene').dataset.completedCaptain;
-      if (target === poster && !reacted && (completed === '0' || completed === '1')) {
-        surface.receive(Number(completed));
+      const completed = hall.dataset.completedCaptain;
+      if (target === poster && !reacted) {
+        if (completed === '0' || completed === '1') surface.receive(Number(completed));
+        if (window.BobrsNewDraft.teams().every(team=>team.length===5)) {
+          hall.dataset.pavelStage = hall.dataset.mishanyaStage = '5';
+          clashStarted = performance.now();
+          poster.classList.add('world-clash');
+        }
         reacted = true;
       }
       frame = requestAnimationFrame(tick);

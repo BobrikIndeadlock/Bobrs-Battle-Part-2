@@ -17,6 +17,7 @@
   let cameraPosition = () => 0;
   let focus = 0;
   let hovering = false;
+  let openingAt = -Infinity;
   gate.addEventListener('pointerenter', () => { hovering = true; });
   gate.addEventListener('pointerleave', () => { hovering = false; });
   gate.addEventListener('focus', () => { hovering = true; });
@@ -35,8 +36,10 @@
 
     focus += ((hovering ? 1 : 0)-focus)*.14;
     const proximity = cameraPosition();
+    const arrival = Math.max(0,1-(now-openingAt)/2800);
+    const opening = Math.sin(Math.PI*arrival);
     season.paint(now / 1000, '', {
-      proximity, charge: focus, convergence: focus*.26 + proximity*.14,
+      proximity, charge: focus, convergence: focus*.26 + proximity*.14 + opening*.48,
     });
   }
 
@@ -55,6 +58,7 @@
 
   stage.addEventListener('intro:open', event => {
     cameraPosition = event.detail.cameraPosition;
+    openingAt = performance.now();
   }, { once: true });
   stage.addEventListener('intro:complete', () => {
     stop();

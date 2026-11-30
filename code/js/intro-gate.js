@@ -43,7 +43,7 @@
       const distance = distanceAt(offset);
       // Project the flat forecourt and the hinged leaves from the same eye position.
       // Keeping the forecourt flat avoids rerasterizing it inside the door's 3D context.
-      const depth = perspective * (1 - .935 * distance);
+      const depth = perspective * (1 - .795 * distance);
       if (plane === world) return { offset, transform: `scale(${perspective / depth})` };
       if (plane === doors) return { offset, perspective: `${depth}px` };
 

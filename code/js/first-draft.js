@@ -228,6 +228,7 @@ async function summon(){
   await summoningRitual.play({
    scene:$('scene'),grid,layer:fx,signal:controller.signal,
    onBookFrame:bookVisual?.update,
+   origin:$('scene').querySelector('.hospital-book-origin'),
    onCharge:()=>status('Все десять огней заняли свои места…'),
    onReveal:()=>{
     grid.classList.replace('summon-preparing','summon-materializing');
@@ -286,6 +287,7 @@ async function pickCard(id){
  if(!await playSelection(hero,choosingCaptain,signal)||signal.aborted)return;
 
  teams[choosingCaptain].push(hero);
+ $('scene').dispatchEvent(new CustomEvent('hospital:pick',{detail:choosingCaptain}));
  available=available.filter(card=>card.id!==id);
  turn++;
  if(button)button.hidden=true;
@@ -298,7 +300,7 @@ async function pickCard(id){
 }
 let summonController=null;
 function skipVsIntro(){const finish=$('finish');finish.classList.add('vs-intro','vs-armies','vs-ready');finish.querySelectorAll('.vs-small-card,.vs-team').forEach(el=>{el.style.animation='none';el.style.opacity='1';el.style.transform='none';el.style.filter='none'});finish.querySelectorAll('.vs-captain,.vs-mark,.vs-headline').forEach(el=>{el.style.animation='none';el.style.opacity='1';el.style.transform='none';el.style.filter='none'})}
-function showFinish(replayMovie=true){
+function showFinish(animate=true){
  status('Драфт завершён · ПРОТИВОСТОЯНИЕ');
  const box=$('finalTeams'),finish=$('finish');
  finish.classList.remove('vs-intro','vs-armies','vs-ready');
@@ -313,7 +315,13 @@ function showFinish(replayMovie=true){
   members.forEach((c,j)=>{const wrap=document.createElement('div');wrap.className='vs-small-card';wrap.style.setProperty('--reveal-delay',(j*.39+i*.17)+'s');const img=new Image();img.src=c.image;img.alt=c.name;img.title=c.name;img.loading='eager';wrap.append(img);row.append(wrap)});
   block.append(title,row);box.append(block);
  });
- if(replayMovie){movie.className='active';playMovie()}else{closeMovie();finish.classList.add('visible');skipVsIntro()}
+ closeMovie();
+ finish.classList.add('visible');
+ if(!animate||rosterMotion.matches){skipVsIntro();return}
+ const signal=draftController.signal;
+ requestAnimationFrame(()=>{if(!signal.aborted)finish.classList.add('vs-intro')});
+ delay(410,signal).then(ready=>{if(ready)finish.classList.add('vs-armies')});
+ delay(1900,signal).then(ready=>{if(ready)finish.classList.add('vs-ready')});
 }
 const movie=$('movieFinal');
 const film=$('movieVideo');

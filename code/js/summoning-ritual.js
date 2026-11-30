@@ -44,16 +44,19 @@ const summoningRitual = (() => {
     };
   }
 
-  function getPaths(frame, grid) {
+  function getPaths(frame, grid, origin) {
     if (!frame.width || !frame.height) return [];
+    const source = origin?.getBoundingClientRect();
+    const startX = source ? (source.x-frame.x)*sceneWidth/frame.width : 480;
+    const startY = source ? (source.y-frame.y)*sceneHeight/frame.height : 469;
     return Array.from(grid.children, (card, index) => {
       const rect = card.getBoundingClientRect();
       const endX = (rect.left + rect.width / 2 - frame.left) * sceneWidth / frame.width;
       const endY = (rect.top + rect.height / 2 - frame.top) * sceneHeight / frame.height;
       const spread = index % 5 - 2;
       return {
-        x0: 480 + spread * 2.3, y0: 469,
-        x1: 480 + spread * (index < 5 ? 26 : 19), y1: 379 + index % 3 * 7,
+        x0: startX + spread * 2.3, y0: startY,
+        x1: startX + spread * (index < 5 ? 26 : 19), y1: startY - 90 + index % 3 * 7,
         x2: endX + spread * 19, y2: endY - (index < 5 ? 42 : 27),
         x3: endX, y3: endY,
         variation: noise(index + 1),
@@ -61,10 +64,11 @@ const summoningRitual = (() => {
     });
   }
 
-  function painter(context, compact) {
+  function painter(context, compact, hospital) {
     function plate(name, x, y, w, h, alpha) {
       const image = textures.get(name);
       if (!image || alpha <= 0) return;
+      if (hospital && ['left','right','light','book'].includes(name)) return;
       context.globalAlpha = clamp(alpha);
       context.drawImage(image, x, y, w, h);
     }
@@ -212,7 +216,7 @@ const summoningRitual = (() => {
     return keyframes;
   }
 
-  async function play({ scene, grid, layer, signal, onCharge, onReveal, onBookFrame }) {
+  async function play({ scene, grid, layer, signal, onCharge, onReveal, onBookFrame, origin }) {
     await loaded;
     if (signal.aborted || document.hidden) return;
 
@@ -237,7 +241,7 @@ const summoningRitual = (() => {
     const measure = () => {
       const frame = scene.getBoundingClientRect();
       const nextScale = { x: frame.width / sceneWidth, y: frame.height / sceneHeight };
-      const nextPaths = getPaths(frame, grid);
+      const nextPaths = getPaths(frame, grid, origin);
       if (scale?.x === nextScale.x && scale.y === nextScale.y && paths.length === nextPaths.length &&
           paths.every((path, index) => path.x3 === nextPaths[index].x3 && path.y3 === nextPaths[index].y3)) return;
       paths = nextPaths;
@@ -261,13 +265,16 @@ const summoningRitual = (() => {
     const observer = new ResizeObserver(measure);
     observer.observe(scene);
     observer.observe(grid);
-    const paint = painter(context, compact);
+    const paint = painter(context, compact, Boolean(origin));
 
     await new Promise(resolve => {
       let frame = 0;
       let lastPaint = null;
       let charged = false;
       let revealed = false;
+      let previousFrame;
+      let frameCost = 16.7;
+      let budgeted = false;
       const interval = 1000 / (compact ? 24 : 30);
       const watchdog = setTimeout(finish, duration + 1400);
       signal.addEventListener('abort', finish, { once: true });
@@ -289,7 +296,7 @@ const summoningRitual = (() => {
         reduced.removeEventListener('change', motionChanged);
         canvas.remove();
         removeOrbs();
-        layer.classList.remove('summon-charged');
+        layer.classList.remove('summon-charged','summon-budget');
         resolve();
       }
 
@@ -307,6 +314,17 @@ const summoningRitual = (() => {
           flights.forEach(animation => { animation.startTime = started; });
         }
         const time = now - started;
+        if (origin && !budgeted && previousFrame !== undefined) {
+          frameCost += (Math.min(80,now-previousFrame)-frameCost)*.16;
+          if (time>440 && frameCost>26) {
+            budgeted = true;
+            layer.classList.add('summon-budget');
+            canvas.width = 640;
+            canvas.height = 360;
+            context.scale(canvas.width / sceneWidth, canvas.height / sceneHeight);
+          }
+        }
+        previousFrame = now;
         const still = reduced.matches;
         if (time >= (still ? 720 : duration)) {
           finish();

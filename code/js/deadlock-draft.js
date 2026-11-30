@@ -158,12 +158,12 @@
     return main||await tryImage(fallbackPortrait(h),1400);
    }));
    const c=document.createElement('canvas');c.width=1600;c.height=900;
-   const g=c.getContext('2d');g.fillStyle='#100c11';g.fillRect(0,0,c.width,c.height);
-   const haze=g.createRadialGradient(800,340,60,800,340,900);haze.addColorStop(0,'#522525');haze.addColorStop(1,'#100c11');g.fillStyle=haze;g.fillRect(0,0,1600,900);
-   g.textAlign='center';g.fillStyle='#eac489';g.font='bold 62px Georgia';g.fillText('BOBRS BATTLE · DEADLOCK',800,90);
+   const g=c.getContext('2d');g.fillStyle='#141916';g.fillRect(0,0,c.width,c.height);
+   const haze=g.createRadialGradient(800,340,60,800,340,900);haze.addColorStop(0,'#82917822');haze.addColorStop(1,'#12161490');g.fillStyle=haze;g.fillRect(0,0,1600,900);
+   g.textAlign='center';g.fillStyle='#d8d6c3';g.font='bold 62px Georgia';g.fillText('BOBRS BATTLE PART 4',800,90);
    g.font='29px Georgia';g.fillText('CAPTAIN’S MODE · СОСТАВЫ КОМАНД',800,140);
    for(let side=0;side<2;side++){
-    const x=side?860:80;g.textAlign='left';g.fillStyle='#eac489';g.font='bold 46px Georgia';g.fillText(captains[side].name.toUpperCase(),x,215);
+    const x=side?860:80;g.textAlign='left';g.fillStyle='#d8d6c3';g.font='bold 46px Georgia';g.fillText(captains[side].name.toUpperCase(),x,215);
     for(let j=0;j<6;j++){
      const pickedHero=picked(side)[j];if(!pickedHero)continue;
      const h=heroes[pickedHero.id],px=x+(j%3)*245,py=240+Math.floor(j/3)*240;

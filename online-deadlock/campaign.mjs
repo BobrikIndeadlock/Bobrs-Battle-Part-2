@@ -148,10 +148,10 @@ function campaignGame() {
 }
 
 function join(side, room) {
-  openRoom({ side, room, game: campaignGame(), invitationKey: 'balanced' });
+  openRoom({ side, room, game: campaignGame(), invitationKey: 'hospital' });
 }
 
-const invite = new URLSearchParams(location.hash.slice(1)).get('balanced');
+const invite = new URLSearchParams(location.hash.slice(1)).get('hospital');
 if (invite !== null) {
   $('campaignCreate').hidden = true;
   $('roomBar').hidden = false;

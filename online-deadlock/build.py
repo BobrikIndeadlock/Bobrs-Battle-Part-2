@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ONLINE = ROOT / 'online-deadlock'
 STYLES = (
     'deadlock-altar.css', 'deadlock-finale.css', 'deadlock.css',
-    'deadlock-sound.css', 'altar-details.css', 'palette.css', 'coin.css', 'balanced-draft.css',
+    'deadlock-sound.css', 'altar-details.css', 'palette.css', 'coin.css', 'balanced-draft.css', 'hospital.css',
 )
 ASSETS = (
     'media/deadlock/portraits.js',
@@ -24,7 +24,7 @@ ASSETS = (
     'media/cards/danechek.png',
     'media/throne/fog-haze.webp',
     'media/throne/fog-floor.webp',
-    'code/js/deadlock-atmosphere.js',
+    'code/js/hospital.js',
 )
 
 def replace_once(source, original, replacement):

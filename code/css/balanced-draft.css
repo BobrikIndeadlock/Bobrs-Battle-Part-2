@@ -1,0 +1,242 @@
+/* New cards sit inside the original altar apertures. The underlying artwork is kept intact. */
+#scene .captain .captain-frame,
+#intro-interior .balanced-inset {
+  display: grid !important;
+  position: absolute;
+  place-items: center;
+  margin: 0;
+  overflow: hidden;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  background: #110b12;
+  box-shadow: none;
+  clip-path: polygon(4% 0, 96% 0, 100% 9%, 100% 92%, 94% 100%, 3% 100%, 0 94%, 0 8%);
+}
+#scene .captain .captain-frame {
+  top: -2.3%;
+  left: 16%;
+  width: 101%;
+  height: 108%;
+  transform: none;
+  animation: none;
+}
+#scene .captain.right .captain-frame { left: -17%; transform: none; }
+#intro-interior .balanced-inset { left: 4.4%; top: 15.8%; width: 20.2%; height: 56.16%; }
+#intro-interior .balanced-inset.right { left: 75.4%; }
+#scene .captain .captain-frame img,
+#intro-interior .balanced-inset img {
+  display: block;
+  object-fit: contain;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+#scene .captain .captain-frame::after,
+#intro-interior .balanced-inset::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 12px 3px #0c070ca8;
+}
+
+#scene .captain .balanced-tally {
+  position: absolute;
+  top: 116%;
+  left: var(--roster-anchor);
+  width: max-content;
+  min-width: 62%;
+  padding: .35em .7em;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: .22em .65em;
+  align-items: baseline;
+  text-align: center;
+  color: #f5dfc1;
+  font: 600 clamp(11px, .88vw, 20px)/1.15 Georgia, serif;
+  background: #160d15ed;
+  border: 1px solid #a2775a;
+  box-shadow: inset 0 0 6px #0009;
+}
+#scene .captain.active .balanced-tally {
+  border-color: var(--roster-light);
+  box-shadow: 0 0 .7em var(--roster-reflection), inset 0 0 6px #0009;
+}
+.balanced-tally strong { grid-column: 1 / -1; color: var(--roster-light); }
+#scene .captain .balanced-tally .captain-count {
+  position: static;
+  width: auto;
+  aspect-ratio: auto;
+  padding: 0;
+  transform: none;
+  display: inline;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-shadow: none;
+}
+.captain-score { white-space: nowrap; font-variant-numeric: tabular-nums; }
+#scene .captain .teams-view { top: 132%; }
+#scene:not([data-draft-phase="idle"]) .center { left: 25%!important; right: 25%!important; top: 26%!important; bottom: 25%!important; }
+#scene #grid {
+  column-gap: 2.5%;
+  row-gap: 6%;
+  justify-items: center;
+}
+#grid.grid > button.balanced-tile {
+  position: relative;
+  place-self: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: none !important;
+  box-shadow: none !important;
+  filter: none;
+  transform: none;
+}
+#grid.grid > button.balanced-tile[hidden] { display: none !important; }
+#grid .balanced-tile > img,
+.balanced-selected-art > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+.draft-cost {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: 0;
+  transform: translate(-50%,40%);
+  min-width: 1.65em;
+  padding: .12em .36em .17em;
+  text-align: center;
+  color: #ffe7ba;
+  font: 700 clamp(12px,1.1vw,24px)/1 Georgia, serif;
+  background: #21161bef;
+  border: 1px solid #b2895c;
+  border-radius: 3px;
+  box-shadow: 0 1px 3px #000;
+  pointer-events: none;
+}
+#grid.grid > button.balanced-tile:hover:not(:disabled),
+#grid.grid > button.balanced-tile:focus-visible {
+  outline: 2px solid #ecd198 !important;
+  outline-offset: 1px !important;
+  filter: drop-shadow(0 0 5px #ab817888) !important;
+  opacity: 1 !important;
+}
+#grid.grid > button.balance-sealed { cursor: help; }
+#grid.grid > button.balance-sealed > img { filter: brightness(.52) saturate(.67); }
+.balance-sealed::after {
+  content: "✦";
+  position: absolute;
+  top: 39%;
+  left: 50%;
+  transform: translate(-50%,-50%);
+  width: 1.9em;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 1px double #d2a58e;
+  border-radius: 50%;
+  color: #f0bc9d;
+  background: #2a151de8;
+  box-shadow: 0 0 9px #694457, inset 0 0 6px #000;
+  font-size: clamp(12px,1.65vw,26px);
+  line-height: 1;
+  pointer-events: none;
+}
+#scene #status {
+  left: 27%;
+  width: 46%;
+  bottom: 14%;
+  min-height: 0;
+  padding: .35em .65em;
+  line-height: 1.3;
+  font-size: clamp(11px,1vw,18px);
+  color: #f3dfc4;
+  background: #180e17e8;
+  text-shadow: none;
+  border: 1px solid #a2775a8a;
+  border-radius: 2px;
+}
+#scene #status:empty { display: none; }
+.balanced-selected-art { position: absolute; inset: 0; }
+#compare.arcane-resolving .reveal-card.selected-for-captain {
+  animation: pairCardChosen .78s cubic-bezier(.16,.84,.24,1) forwards;
+}
+#movieFinal #movieArchive {
+  position: absolute;
+  z-index: 1;
+  top: 1rem;
+  left: 1rem;
+  margin: 0;
+  padding: .45em .7em;
+  background: #180f16d9;
+  color: #f2dec5;
+  border: 1px solid #a2775a;
+}
+#dlPhase .dl-face {
+  border: clamp(5px,.8vw,13px) solid #8e6139;
+  box-shadow: inset 0 0 0 2px #e7bd80;
+}
+#dlPhase .dl-face img {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 28%;
+}
+#dlPhase .dl-face span {
+  position: absolute;
+  inset: auto 8% 16%;
+  padding: .18em;
+  text-align: center;
+  color: #ffe7c5;
+  background: #160e15e8;
+  border: 1px solid #b5895b;
+  font: 700 clamp(15px,2vw,28px)/1.15 Georgia, serif;
+}
+
+@media (max-width: 620px) and (orientation: portrait) {
+  .arena:has(#scene[data-draft-phase]:not([data-draft-phase="idle"])) {
+    min-height: max(100dvh, 154vw) !important;
+    background-size: 100% auto !important;
+    background-position: center top !important;
+    background-repeat: no-repeat !important;
+    background-color: #100913;
+  }
+  .arena #scene { height: 56.25vw; }
+  #scene:not([data-draft-phase="idle"]) .center {
+    top: calc(56.25vw + 113px) !important;
+    bottom: auto !important;
+    left: 3% !important;
+    right: 3% !important;
+    height: 57vw;
+  }
+  #scene .captain .balanced-tally { top: 154%; left: 113%; }
+  #scene .captain.right .balanced-tally { left: -12%; }
+  #scene .captain .teams-view { top: calc(154% + 38px); left: 113%; width: 183%; }
+  #scene .captain.right .teams-view { left: -12%; }
+  #scene[data-draft-phase="idle"] .balanced-tally { top: 111%; }
+  #scene #status {
+    top: calc(56.25vw + 119px + 57vw);
+    left: 4%;
+    width: 92%;
+    bottom: auto;
+    font-size: 14px !important;
+    padding: .45em .6em !important;
+  }
+  #scene[data-draft-phase="summoning"] #status { font-size: 12px !important; }
+  #grid.grid > button.balanced-tile { width: 100%; }
+  #grid .draft-cost { font-size: 14px; }
+}
+#deadlockMode #deadlockOnline[hidden] { display: none; }

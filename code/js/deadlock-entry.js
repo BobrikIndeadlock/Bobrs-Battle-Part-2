@@ -31,10 +31,15 @@
 
   const online = dialog.querySelector('#deadlockOnline');
   button.addEventListener('click', () => {
-    const teams = window.BobrsNewDraft.teams().map(team => team.map(player => player.id));
-    const page = new URL('https://bobrikindeadlock.github.io/Bobrs-Battle-Part-2/');
-    page.hash = new URLSearchParams({ teams: JSON.stringify(teams) }).toString();
-    online.href = page.href;
+    // A local ZIP must not submit Balanced Draft IDs to the currently deployed main build.
+    const web = !!window.BobrsCampaignView;
+    online.hidden = !web;
+    if (web) {
+      const teams = window.BobrsNewDraft.teams().map(team => team.map(player => player.id));
+      const page = new URL('deadlock.html', location.href);
+      page.hash = new URLSearchParams({ teams: JSON.stringify(teams) }).toString();
+      online.href = page.href;
+    }
     dialog.showModal();
   });
   dialog.querySelector('#deadlockLocal').addEventListener('click', () => {

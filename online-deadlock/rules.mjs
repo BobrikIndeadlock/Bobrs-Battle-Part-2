@@ -1,10 +1,14 @@
 import { order, heroNames, players } from './draft-data.mjs';
 
-const playerIds = new Set(players.map(player => player.id));
+const costs = new Map(players.map(player => [player.id, player.cost]));
 
 export function validTeams(teams) {
   return Array.isArray(teams) && teams.length === 2 &&
-    teams.every(team => Array.isArray(team) && team.length === 5 && team.every(id => playerIds.has(id))) &&
+    teams.every(team => {
+      if (!Array.isArray(team) || team.length !== 5 || !team.every(id => costs.has(id))) return false;
+      const score = team.reduce((total, id) => total + costs.get(id), 0);
+      return score >= 34 && score <= 36;
+    }) &&
     new Set(teams.flat()).size === 10;
 }
 

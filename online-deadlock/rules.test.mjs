@@ -11,6 +11,8 @@ const { applyAction, matchCampaignRosters, moveAt, newDraft, validDraft, validTe
 test('only two complete teams of original IDs are transferable', () => {
   const ids = players.map(player => player.id);
   assert.equal(validTeams([ids.slice(0, 5), ids.slice(5)]), true);
+  const expensiveFirst = [...players].sort((a, b) => b.cost - a.cost).map(card => card.id);
+  assert.equal(validTeams([expensiveFirst.slice(0, 5), expensiveFirst.slice(5)]), false);
   assert.equal(validTeams([ids.slice(0, 5), ids.slice(0, 5)]), false);
   assert.equal(validTeams([['https://elsewhere.example/card'], ids.slice(5)]), false);
 });

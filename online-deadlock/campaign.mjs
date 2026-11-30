@@ -6,8 +6,10 @@ const $ = id => document.getElementById(id);
 const first = window.BobrsCampaignView;
 const second = window.DeadlockRoomView;
 const playerIds = new Set(players.map(player => player.id));
-const phases = ['idle', 'choose', 'preview', 'last', 'done'];
-const actions = ['summon', 'reveal', 'choose', 'restart'];
+const phases = ['idle', 'choose', 'done'];
+const actions = ['summon', 'choose', 'restart'];
+const balance = window.BobrsBalance;
+const byId = new Map(players.map(card => [card.id, card]));
 const roomPattern = /^[a-f0-9]{32}$/;
 
 function ids(value, max) {
@@ -16,18 +18,21 @@ function ids(value, max) {
 }
 
 function validFirst(state) {
-  return state && phases.includes(state.phase) && Number.isInteger(state.turn) &&
-    state.turn >= 0 && state.turn <= 20 && state.captain === state.turn % 2 &&
-    Array.isArray(state.teams) && state.teams.length === 2 && state.teams.every(team => ids(team, 5)) &&
-    ids(state.deck, 10) && ids([...state.deck, ...state.teams.flat()], 10) &&
-    (state.phase === 'idle' || state.deck.length + state.teams.flat().length === 10) &&
-    ids(state.pair, 2) && ids(state.exposed, 2) && ids(state.legal, 10) &&
-    [...state.pair, ...state.exposed, ...state.legal].every(id => state.deck.includes(id)) &&
-    Array.isArray(state.lock) && state.lock.length === 2 &&
-    state.lock.every(name => [null, 'Грит', 'Аптека'].includes(name)) &&
-    (state.phase === 'idle' ? state.scripted === null : ['Грит', 'Аптека'].includes(state.scripted)) &&
-    Array.isArray(state.completed) && state.completed.length <= 2 &&
-    state.completed.every(value => value === 2 || value === 4) && typeof state.lastScene === 'boolean';
+  if (!state || !phases.includes(state.phase) || !Number.isInteger(state.turn) ||
+      state.turn < 0 || state.turn > 10 || state.captain !== state.turn % 2 ||
+      !Array.isArray(state.teams) || state.teams.length !== 2 ||
+      !state.teams.every((team, side) => ids(team, 5) &&
+        team.length === Math.floor((state.turn + 1 - side) / 2)) ||
+      !ids(state.deck, 10) || !ids([...state.deck, ...state.teams.flat()], 10) ||
+      !ids(state.legal, 10)) return false;
+  if (state.phase === 'idle') return !state.turn && !state.deck.length && !state.legal.length;
+  if (state.deck.length + state.turn !== 10 || (state.phase === 'done') !== !state.deck.length) return false;
+  const deck = state.deck.map(id => byId.get(id));
+  const teams = state.teams.map(team => team.map(id => byId.get(id)));
+  if (!balance.canFinish(deck, teams)) return false;
+  const legal = state.phase === 'choose' ?
+    deck.filter(card => balance.permits(deck, teams, state.captain, card.id)).map(card => card.id) : [];
+  return legal.length === state.legal.length && legal.every((id, index) => id === state.legal[index]);
 }
 
 function valid(state) {
@@ -36,9 +41,9 @@ function valid(state) {
     return state.first.phase === 'done' && validTeams(state.first.teams) && !state.event && validDraft(state.second);
   }
   if (!state.event) return state.event === null;
-  const { kind, id, seed } = state.event;
-  return actions.includes(kind) && (id === undefined || playerIds.has(id)) &&
-    Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff;
+  const { kind, id } = state.event;
+  return actions.includes(kind) && permits({...state, event:null}, state.first.captain, kind, id) &&
+    (kind === 'choose' ? playerIds.has(id) : id === undefined);
 }
 
 function permits(state, side, kind, id) {
@@ -47,22 +52,20 @@ function permits(state, side, kind, id) {
   const draft = state.first;
   if (kind === 'summon') return side === 0 && draft.phase === 'idle';
   if (kind === 'enter' || kind === 'restart') return side === 0 && draft.phase === 'done';
-  const legal = kind === 'reveal' && draft.phase === 'choose' ? draft.legal :
-    kind === 'choose' && ['preview', 'last'].includes(draft.phase) ? draft.pair : [];
+  const legal = kind === 'choose' && draft.phase === 'choose' ? draft.legal : [];
   return side === draft.captain && (id === undefined ? legal.length > 0 : legal.includes(id));
 }
 
 function apply(state, side, action, toss) {
   if (action?.rev !== state.rev || !permits(state, side, action.kind, action.hero)) return null;
-  if (['reveal', 'choose'].includes(action.kind) && !playerIds.has(action.hero)) return null;
+  if (action.kind === 'choose' && !playerIds.has(action.hero)) return null;
   const rev = state.rev + 1;
   if (state.second) {
     const next = applyAction({ ...state.second, rev: state.rev }, side, action, toss);
     return next ? { ...state, rev, second: next } : null;
   }
   if (action.kind === 'enter') return { ...state, rev, second: newDraft(rev) };
-  const seed = crypto.getRandomValues(new Uint32Array(1))[0];
-  return { ...state, rev, event: { kind: action.kind, id: action.hero, seed } };
+  return { ...state, rev, event: { kind: action.kind, id: action.hero } };
 }
 
 function whenClassClears(element, className) {
@@ -111,8 +114,7 @@ function campaignGame() {
         return;
       }
       $('book').inert = !allowed('summon');
-      $('grid').inert = !allowed('reveal');
-      $('compareCards').inert = !allowed('choose');
+      $('grid').inert = !allowed('choose');
       $('goDeadlock').inert = !allowed('enter');
       $('restart').inert = !allowed('restart');
     },
@@ -146,10 +148,10 @@ function campaignGame() {
 }
 
 function join(side, room) {
-  openRoom({ side, room, game: campaignGame(), invitationKey: 'campaign' });
+  openRoom({ side, room, game: campaignGame(), invitationKey: 'balanced' });
 }
 
-const invite = new URLSearchParams(location.hash.slice(1)).get('campaign');
+const invite = new URLSearchParams(location.hash.slice(1)).get('balanced');
 if (invite !== null) {
   $('campaignCreate').hidden = true;
   $('roomBar').hidden = false;

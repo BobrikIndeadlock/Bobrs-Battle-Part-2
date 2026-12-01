@@ -35,6 +35,7 @@
   teams = saved.teams.map(cards);
   turn = saved.turn;
   judgment.restore(teams, available.length);
+  connections.restore(teams);
   state = saved.phase;
   $('book').disabled = true;
   captainUpdate();

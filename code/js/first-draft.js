@@ -2,6 +2,7 @@
 const $=id=>document.getElementById(id);
 const balance=window.BobrsBalance;
 const judgment=window.bananchikJudgment.create();
+const connections=window.characterConnections.create();
 const captains=balance.captains.map(captain=>captain.name);
 const baseCharacters=balance.players;
 let available=[],turn=0,state='idle',teams=[[],[]],captainTurn=0,duoLock=[null,null];
@@ -359,15 +360,29 @@ async function pickCard(id){
  available=available.filter(card=>card.id!==id);
  turn++;
  if(button)button.hidden=true;
- if(judgment.enqueue(teams,available.length)){
+ const hasStory=judgment.enqueue(teams,available.length);
+ const hasConnections=connections.enqueue(teams);
+ if(hasStory||hasConnections){
+  const scene=$('scene');
   captainUpdate();
   await waitForRoster(choosingCaptain,signal);
   if(signal.aborted)return;
-  try{
-   await judgment.play($('scene').closest('main'),signal);
-  }catch(error){
-   if(signal.aborted)return;
-   console.warn('Bananchik presentation unavailable:',error);
+  if(hasStory){
+   try{
+    await judgment.play(scene.closest('main'),signal);
+   }catch(error){
+    if(signal.aborted)return;
+    console.warn('Bananchik presentation unavailable:',error);
+   }
+  }
+  if(signal.aborted)return;
+  if(hasConnections){
+   try{
+    await connections.play(scene,signal);
+   }catch(error){
+    if(signal.aborted)return;
+    console.warn('Character Connections presentation unavailable:',error);
+   }
   }
   if(signal.aborted)return;
  }
@@ -482,6 +497,7 @@ document.addEventListener('visibilitychange',()=>{
 function reset(){
  draftController.abort();
  judgment.reset();
+ connections.reset();
  draftController=new AbortController();
  chronosController?.abort();
  summonController?.abort();

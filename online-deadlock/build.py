@@ -162,7 +162,9 @@ def version_online_scripts(output):
     modules = ('campaign.mjs', 'room.mjs', 'rules.mjs', 'draft-data.mjs')
     controllers = ('code/js/balanced-draft.js', 'code/js/first-draft.js', 'code/js/deadlock-draft.js',
                    'code/js/rebirth-light.js', 'code/js/chronos-rebirth.js',
-                   'code/js/bananchik-judgment.js')
+                   'code/js/bananchik-judgment.js', 'code/js/character-connections.js',
+                   'code/js/connections-materials.js', 'code/js/connections-geometry.js',
+                   'code/js/connections-renderer.js')
     scripts = tuple(f'online-deadlock/{name}' for name in modules) + controllers
     digest = hashlib.sha256()
     for file in scripts:

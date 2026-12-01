@@ -59,7 +59,8 @@ def build(output):
                      for name in ('order', 'names')]
     players = json.loads(re.search(r'const players = (\[[^\n]+\]);', balance)[1])
     if len(players) != 10 or any(
-        not re.fullmatch(r'preset-\d+', p['id']) or not re.fullmatch(r'media/cards/[a-z]+\.png', p['image'])
+        not re.fullmatch(r'preset-\d+', p['id']) or
+        not re.fullmatch(r'media/cards/(?:[a-z]+\.png|IMG_\d+\.jpeg)', p['image'])
         for p in players
     ):
         raise ValueError('The offline roster must contain ten approved cards')

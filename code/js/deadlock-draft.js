@@ -168,20 +168,35 @@
     const timer=setTimeout(()=>done(false),timeout);
     im.onload=()=>done(true);im.onerror=()=>done(false);im.src=src;
    });
-   const loaded=await Promise.all(lineup.map(async h=>{
+   const roster=[0,1].map(side=>[...$('dlRoster'+side).querySelectorAll('img')]);
+   const [loaded,rosterArt]=await Promise.all([Promise.all(lineup.map(async h=>{
     const main=await tryImage(portrait(h));
     return main||await tryImage(fallbackPortrait(h),1400);
-   }));
-   const c=document.createElement('canvas');c.width=1600;c.height=900;
+   })),Promise.all(roster.map(team=>Promise.all(team.map(image=>
+    // Raw file URLs have opaque origins. The offline release uses the same bytes via data URLs.
+    image.src.startsWith('file:')?null:tryImage(image.src)
+   ))))]);
+   const c=document.createElement('canvas');c.width=1600;c.height=1110;
    const g=c.getContext('2d');g.fillStyle='#141916';g.fillRect(0,0,c.width,c.height);
-   const haze=g.createRadialGradient(800,340,60,800,340,900);haze.addColorStop(0,'#82917822');haze.addColorStop(1,'#12161490');g.fillStyle=haze;g.fillRect(0,0,1600,900);
+   const haze=g.createRadialGradient(800,340,60,800,340,1100);haze.addColorStop(0,'#82917822');haze.addColorStop(1,'#12161490');g.fillStyle=haze;g.fillRect(0,0,c.width,c.height);
    g.textAlign='center';g.fillStyle='#d8d6c3';g.font='bold 62px Georgia';g.fillText('BOBRS BATTLE PART 4',800,90);
    g.font='29px Georgia';g.fillText('CAPTAIN’S MODE · СОСТАВЫ КОМАНД',800,140);
    for(let side=0;side<2;side++){
     const x=side?860:80;g.textAlign='left';g.fillStyle='#d8d6c3';g.font='bold 46px Georgia';g.fillText(captains[side].name.toUpperCase(),x,215);
+    g.font='20px Arial';g.fillText('ПЕРВЫЙ ДРАФТ',x,254);
+    roster[side].forEach((image,index)=>{
+     const px=x+index*145,py=269,art=rosterArt[side][index];
+     if(art){
+      const scale=Math.min(132/art.naturalWidth,176/art.naturalHeight);
+      const width=art.naturalWidth*scale,height=art.naturalHeight*scale;
+      g.drawImage(art,px+(132-width)/2,py+(176-height)/2,width,height);
+     }
+     g.textAlign='center';g.fillStyle='#f8e2c7';g.font='21px Georgia';g.fillText(image.alt,px+66,473,132);
+    });
+    g.textAlign='left';g.fillStyle='#d8d6c3';g.font='20px Arial';g.fillText('ГЕРОИ DEADLOCK',x,523);
     for(let j=0;j<6;j++){
      const pickedHero=picked(side)[j];if(!pickedHero)continue;
-     const h=heroes[pickedHero.id],px=x+(j%3)*245,py=240+Math.floor(j/3)*240;
+     const h=heroes[pickedHero.id],px=x+(j%3)*245,py=540+Math.floor(j/3)*220;
      g.fillStyle=colors[h.id%colors.length];g.fillRect(px,py,220,190);
      const im=loaded[side*6+j];
      if(im){try{g.drawImage(im,px,py,220,140)}catch(err){console.warn('Невозможно отрисовать портрет; используется подложка',err)}}
@@ -189,7 +204,7 @@
      g.fillStyle='#f8e2b9';g.font='bold 24px Georgia';g.textAlign='center';g.fillText(h.name,px+110,py+171,210);
     }
     g.textAlign='left';g.font='20px Arial';g.fillStyle='#c6a999';
-    g.fillText('БАНЫ: '+banned(side).map(x=>heroes[x.id].name).join(', '),x,760,675);
+    g.fillText('БАНЫ: '+banned(side).map(x=>heroes[x.id].name).join(', '),x,1010,675);
    }
    const png=await new Promise((resolve,reject)=>{try{c.toBlob(blob=>blob?resolve(blob):reject(new Error('PNG недоступен')),'image/png')}catch(err){reject(err)}});
    const url=URL.createObjectURL(png),a=document.createElement('a');a.href=url;a.download='bobrs-deadlock-draft.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),20000);

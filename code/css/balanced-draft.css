@@ -101,6 +101,11 @@
   transform: none;
 }
 #grid.grid > button.balanced-tile[hidden] { display: none !important; }
+/* Leave the original artwork clear of the cost label. */
+.hospital { --draft-cost-clearance: calc(clamp(12px,1.1vw,24px) * .8 + 3px); }
+#grid .balanced-tile .draft-card-core > .draft-card-face {
+  height: calc(100% - var(--draft-cost-clearance));
+}
 #grid .balanced-tile > img,
 .balanced-selected-art > img {
   display: block;
@@ -109,6 +114,7 @@
   min-height: 0;
   object-fit: contain;
 }
+.balanced-selected-art > img { height: calc(100% - var(--draft-cost-clearance)); }
 .draft-cost {
   position: absolute;
   z-index: 1;
@@ -207,6 +213,7 @@
 }
 
 @media (max-width: 620px) and (orientation: portrait) {
+  .hospital { --draft-cost-clearance: 15px; }
   .arena:has(#scene[data-draft-phase]:not([data-draft-phase="idle"])) {
     min-height: max(100dvh, 154vw) !important;
     background-size: 100% auto !important;

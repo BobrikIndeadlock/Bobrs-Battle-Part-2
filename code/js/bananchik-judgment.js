@@ -24,6 +24,11 @@
     },
   ];
   const verdict = 'РАЗВЛЕКИТЕ МЕНЯ, СМЕРТНЫЕ.';
+  const deadlockFinale = Object.freeze({
+    id: 'deadlock-finale',
+    line: 'Вы избрали своих союзников и определили свои орудия. Больше вам не за чем скрываться. Теперь я увижу, чего вы действительно стоите. Не разочаруйте меня, смертные.',
+    coda: 'ДА НАЧНЁТСЯ ЗРЕЛИЩЕ',
+  });
 
   function reached(event, teams, remaining, restoring) {
     if (event.pair) return teams.some(team =>
@@ -134,14 +139,14 @@
       });
 
       while (queue.length) {
-        const {id, line} = queue.shift();
+        const {id, line, coda} = queue.shift();
         overlay.dataset.judgmentEvent = id;
         overlay.dataset.judgmentPhase = 'monologue';
-        const final = id === 'verdict';
+        const final = id === 'verdict' || !!coda;
         await speak(line, final ? 3000 : 2000, final || queue.length > 0);
         if (final) {
           overlay.dataset.judgmentPhase = 'verdict';
-          await speak(verdict, 2100, false, true);
+          await speak(coda ?? verdict, 2100, false, true);
         }
       }
 
@@ -204,6 +209,7 @@
     };
   }
 
-  if (typeof module !== 'undefined') module.exports = {create, events, speechPlan, verdict};
-  else window.bananchikJudgment = {create};
+  if (typeof module !== 'undefined') module.exports = {create, events, speechPlan, verdict, deadlockFinale};
+  else window.bananchikJudgment = {create, playDeadlockFinale: (arena, signal) =>
+    show([deadlockFinale], arena, signal)};
 })();

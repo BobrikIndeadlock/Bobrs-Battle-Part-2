@@ -38,3 +38,15 @@ test('settled reconnect marks past qualifying scenes and a reset clears them', (
   judgment.reset();
   assert.equal(judgment.enqueue(teams, 3), true);
 });
+
+test('the Deadlock finale uses the Judgment word clock and the last coda', () => {
+  const {deadlockFinale, speechPlan} = require('../code/js/bananchik-judgment.js');
+  const words = deadlockFinale.line.split(' ');
+  const {cues, duration} = speechPlan(words, 3000);
+  assert.equal(duration - cues.at(-1).at, 3000);
+  for (let i=0; i<cues.length-1; i++) {
+    const gap = words[i].endsWith('.') ? 1000 : words[i].endsWith(',') ? 1500 : 340;
+    assert.equal(cues[i+1].at - cues[i].at, gap);
+  }
+  assert.equal(deadlockFinale.coda, 'ДА НАЧНЁТСЯ ЗРЕЛИЩЕ');
+});

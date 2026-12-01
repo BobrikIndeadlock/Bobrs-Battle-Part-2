@@ -155,7 +155,7 @@
   }
 
   function sync() {
-    const draft = phase?.classList.contains('active') && !impact?.classList.contains('draft-impact');
+    const draft = phase?.classList.contains('active') && !phase.inert && !impact?.classList.contains('draft-impact');
     const court = arena && !intro?.isConnected && !document.body.classList.contains('bobrs-pause-atmosphere');
     active = document.hidden ? null : draft ? wardLayer : court ? hallLayer : null;
     if (!active || reduced.matches) {
@@ -189,7 +189,7 @@
     }
     sync();
   }).observe(impact,{attributes:true,attributeFilter:['class']});
-  if (phase) new MutationObserver(sync).observe(phase,{attributes:true,attributeFilter:['class']});
+  if (phase) new MutationObserver(sync).observe(phase,{attributes:true,attributeFilter:['class','inert']});
   document.addEventListener('bobrs-visibility-sync',sync);
   document.addEventListener('visibilitychange',sync);
   reduced.addEventListener('change',sync);

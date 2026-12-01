@@ -13,6 +13,7 @@ ONLINE = ROOT / 'online-deadlock'
 STYLES = (
     'deadlock-altar.css', 'deadlock-finale.css', 'deadlock.css',
     'deadlock-sound.css', 'altar-details.css', 'palette.css', 'coin.css', 'balanced-draft.css', 'hospital.css',
+    'chronos-rebirth.css', 'bananchik-judgment.css', 'deadlock-evolution.css',
 )
 ASSETS = (
     'media/deadlock/portraits.js',
@@ -25,6 +26,16 @@ ASSETS = (
     'media/throne/fog-haze.webp',
     'media/throne/fog-floor.webp',
     'code/js/hospital.js',
+    'media/deadlock/coin-heads.webp',
+    'media/deadlock/coin-tails.webp',
+    'media/chronos/bananchik.png',
+    'code/js/chronos-secret.js',
+    'code/js/chronos-rebirth.js',
+    'code/js/rebirth-light.js',
+    'code/js/bananchik-judgment.js',
+    'code/js/deadlock-lineup.js',
+    'code/js/deadlock-poster.js',
+    'code/js/deadlock-results.js',
 )
 
 def replace_once(source, original, replacement):
@@ -65,32 +76,6 @@ def build(output):
     ):
         raise ValueError('The offline roster must contain ten approved cards')
 
-    controller = replace_once(controller, 'if(animating||history.some(x=>x.id===h.id))return;',
-                              "if(!onlineAllowed('move')||history.some(x=>x.id===h.id))return;")
-    controller = replace_once(controller, "const className='dl-hero'+",
-                              "const className='dl-hero'+(roomTeams&&!onlineAllowed('move')?' online-locked':'')+")
-    controller = replace_once(controller, 'const disabled=animating||!!usedBy;',
-                              "const disabled=!onlineAllowed('move')||!!usedBy;")
-    controller = replace_once(controller, "$('dlConfirm').disabled=animating||selected===null",
-                              "$('dlConfirm').disabled=!onlineAllowed('move')||selected===null")
-    start = controller.index(" $('dlFlip').onclick=()=>{")
-    coin_logic = controller.index(" const coin=coinModel,animationName=", start)
-    controller = controller[:start] + ''' function playCoin(result) {
- if(flipping||coinResult!==null)return Promise.resolve();
- flipping=true;
- coinResult=result;
- const heads=result==='heads';place1=heads?1:0;
- return new Promise(resolve=>{
-''' + controller[coin_logic:]
-    old_coin_finish = """coin.className='dl-coin '+coinResult;flipping=false;$('dlCoinResult').textContent=coinCaption(coinResult);$('dlFlip').style.display='none';$('dlEnter').style.display='';sound(65,.8)"""
-    controller = replace_once(controller, old_coin_finish, 'flipping=false;showCoinResult();sound(65,.8);resolve()')
-    controller = replace_once(controller, " };\n $('dlEnter').onclick=", " });\n }\n $('dlEnter').onclick=")
-    controller = replace_once(controller, " $('dlEnter').onclick=()=>{if(flipping", """ $('dlFlip').onclick=()=>{
- if(flipping||coinResult!==null)return;
- const random=new Uint32Array(1);if(window.crypto?.getRandomValues)crypto.getRandomValues(random);else random[0]=Math.floor(Math.random()*4294967296);
- return playCoin((random[0]&1)===0?'heads':'tails');
- };
- $('dlEnter').onclick=()=>{if(flipping""")
     close = controller.rindex('})();')
     controller = controller[:close] + (ONLINE / 'view.js').read_text(encoding='utf-8') + controller[close:]
 
@@ -154,7 +139,8 @@ def add_campaign(output, html):
     (output / 'code/js/first-draft.js').write_text(first, encoding='utf-8')
     for area in ('code', 'media'):
         for source in (ROOT / area).rglob('*'):
-            if source.is_file():
+            # HTTP canvases can read the original same-origin artwork directly.
+            if source.is_file() and source.name != 'poster-assets.js':
                 target = output / source.relative_to(ROOT)
                 if not target.exists():
                     target.parent.mkdir(parents=True, exist_ok=True)
@@ -166,7 +152,8 @@ def version_online_scripts(output):
     # Pages caches individual files. Keep the controllers and the wire protocol in one build.
     modules = ('campaign.mjs', 'room.mjs', 'rules.mjs', 'draft-data.mjs')
     controllers = ('code/js/balanced-draft.js', 'code/js/balance-forecast.js', 'code/js/balance-interface.js',
-                   'code/js/first-draft.js', 'code/js/deadlock-draft.js',
+                   'code/js/first-draft.js', 'code/js/deadlock-draft.js', 'code/js/deadlock-lineup.js',
+                   'code/js/deadlock-poster.js', 'code/js/deadlock-results.js',
                    'code/js/rebirth-light.js', 'code/js/chronos-rebirth.js',
                    'code/js/bananchik-judgment.js', 'code/js/character-connections.js',
                    'code/js/connections-materials.js', 'code/js/connections-geometry.js',

@@ -1,5 +1,5 @@
 import { openRoom, roomToken } from './room.mjs';
-import { applyAction, matchCampaignRosters, newDraft, permits as permitsDeadlock, validDraft, validTeams } from './rules.mjs';
+import { applyAction, matchCampaignRosters, newDraft, permits as permitsDeadlock, settleDeadlock, validDraft, validTeams } from './rules.mjs';
 import { players } from './draft-data.mjs';
 
 const $ = id => document.getElementById(id);
@@ -94,12 +94,14 @@ async function enterArena(reconnecting) {
 function campaignGame() {
   let send;
   let allowed;
+  let seat;
   let deadlockOpen = false;
   const same = snapshot => JSON.stringify(first.snapshot()) === JSON.stringify(snapshot);
   const view = {
-    open(_, submit, maySend) {
+    open(_, submit, maySend, side) {
       send = submit;
       allowed = maySend;
+      seat = side;
       $('campaignMenu').hidden = true;
       first.connect(send);
       $('goDeadlock').addEventListener('click', event => {
@@ -125,7 +127,7 @@ function campaignGame() {
         if (next.event) await first.play(next.event);
         if (!next.second) return;
         window.BobrsUltimateVS.leave();
-        second.open(options.rosters, send, allowed);
+        second.open(options.rosters, send, allowed, seat);
         deadlockOpen = true;
       }
       await second.paint(previous?.second, next.second, options);
@@ -140,9 +142,12 @@ function campaignGame() {
     validTeams: (teams, state) => matchCampaignRosters(teams, state.first.teams),
     permits,
     apply,
-    settle: state => state.event ? {
-      ...state, rev: state.rev + 1, first: first.snapshot(), event: null,
-    } : null,
+    settle(state) {
+      if (state.event) return {...state, rev: state.rev + 1, first: first.snapshot(), event: null};
+      if (!state.second) return null;
+      const next = settleDeadlock(state.second, state.rev + 1);
+      return next && {...state, rev: next.rev, second: next};
+    },
   };
 }
 

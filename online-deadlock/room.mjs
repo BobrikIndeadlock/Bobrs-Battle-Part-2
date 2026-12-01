@@ -1,8 +1,8 @@
 import { players } from './draft-data.mjs';
-import { applyAction, moveAt, newDraft, permits, validDraft, validTeams } from './rules.mjs';
+import { applyAction, moveAt, newDraft, permits, settleDeadlock, validDraft, validTeams } from './rules.mjs';
 
 const $ = id => document.getElementById(id);
-const version = 1;
+const version = 2;
 const maxJoinAttempts = 3;
 const maxSignalRetries = 2;
 const signalTimeout = 12000;
@@ -17,6 +17,8 @@ const legacyGame = {
   validTeams,
   permits,
   apply: applyAction,
+  settle: settleDeadlock,
+  waitForPeer: true,
 };
 
 function launch() {
@@ -153,7 +155,7 @@ export function openRoom({ side, room, teams: initialTeams, game = legacyGame, i
     opened = true;
     if ($('roomLobby')) $('roomLobby').hidden = true;
     $('roomBar').hidden = false;
-    view.open(rostersFor(draft), submit, allowed);
+    view.open(rostersFor(draft), submit, allowed, side);
   }
 
   function snapshot(target) {
@@ -377,7 +379,10 @@ export function openRoom({ side, room, teams: initialTeams, game = legacyGame, i
       } else if (!connected()) retry('Ведущий комнаты пока недоступен.');
       return;
     }
-    if (error.type === 'network' || error.type === 'webrtc') return;
+    if (error.type === 'network' || error.type === 'webrtc') {
+      if (!connected()) report('Связь с PeerJS или каналом WebRTC прервана (' + error.type + ').');
+      return;
+    }
     if (['socket-error', 'socket-closed'].includes(error.type)) {
       stopSignal('WebSocket PeerJS не открылся (' + error.type + ').');
     } else if (['server-error', 'invalid-id', 'invalid-key', 'unavailable-id', 'browser-incompatible'].includes(error.type)) {

@@ -1,0 +1,114 @@
+#rebirth {
+  --black: 0;
+  --name: 0;
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  z-index: 2147483645;
+  overflow: hidden;
+  outline: none;
+  color: #eee5ce;
+}
+.rebirth-lock body { overflow: hidden; }
+.rebirth-dark {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: var(--black);
+}
+.rebirth-plate {
+  position: absolute;
+  top: 3svh;
+  left: 50%;
+  width: min(100vw,146svh);
+  aspect-ratio: 1672/941;
+  transform: translateX(-50%);
+  opacity: 0;
+}
+.rebirth-plate > :is(img,canvas) {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.rebirth-plate canvas { left: 20%; width: 60%; object-fit: fill; }
+.rebirth-plate img:not([src]) { visibility: hidden; }
+.rebirth-dialog {
+  position: absolute;
+  inset: auto max(16px,5vw) max(4svh,env(safe-area-inset-bottom) + 10px);
+  text-align: center;
+  font: normal clamp(15px,2.1svh,29px)/1.42 Georgia,serif;
+}
+.rebirth-dialog h2 {
+  margin: 0 0 .30em;
+  font: 700 clamp(25px,4.25svh,68px)/1.1 Georgia,serif;
+  text-indent: .22em;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: #e6ba71;
+  text-shadow: 0 2px 6px #000,0 0 22px #bf752757;
+  opacity: var(--name);
+}
+.rebirth-captions {
+  min-height: 4.4em;
+  text-shadow: 0 2px 4px #000;
+}
+.rebirth-captions p { margin: 0 0 .12em; }
+.rebirth-captions .rebirth-verdict { color: #f5ca88; font-weight: bold; }
+.rebirth-captions .rebirth-verdict .chronos-word { transition-duration: 540ms; }
+#rebirth[data-rebirth-phase="departure"] .rebirth-dialog { opacity: var(--name); }
+@media (orientation: portrait) {
+  .rebirth-plate { width: min(162vw,145svh); top: 9svh; }
+  .rebirth-dialog { bottom: max(8svh,env(safe-area-inset-bottom) + 10px); }
+  .rebirth-captions { min-height: 7em; }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .rebirth-plate { top: 1svh; width: min(100vw,138svh); }
+  .rebirth-dialog { bottom: max(2svh,env(safe-area-inset-bottom) + 3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rebirth-captions .chronos-word { transition: none; }
+}
+
+/* Make both faces occupy the existing card tile, including the fixed perspective origin. */
+#grid .balanced-tile .draft-card-core {
+  display: block;
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: perspective(660px) rotateY(0deg);
+}
+#grid .balanced-tile .draft-card-core > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+#grid .balanced-tile .draft-card-back { transform: rotateY(180deg); }
+#grid.rebirth-veiled .draft-card-core { transform: perspective(660px) rotateY(180deg); }
+#grid .balanced-tile .draft-cost { opacity: 1; }
+#grid.rebirth-veiled .balanced-tile .draft-cost { opacity: 0; }
+#grid.rebirth-turning .draft-card-core {
+  transition: transform 840ms cubic-bezier(.27,.57,.23,1);
+}
+#grid.rebirth-turning .balanced-tile .draft-cost {
+  transition: opacity 240ms ease-out 570ms;
+}
+#grid .balanced-tile.balance-sealed .draft-card-face { filter: brightness(.52) saturate(.67); }
+#scene[data-draft-phase="idle"] .captain-score,
+#scene[data-draft-phase="summoning"] .captain-score,
+#scene[data-draft-phase="cutscene"] .captain-score,
+#scene[data-draft-phase="revealing"] .captain-score { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  #grid.rebirth-turning .draft-card-core,
+  #grid.rebirth-turning .balanced-tile .draft-cost { transition: none; }
+}
+/* A fully black stage can occlude the dormant hall until the return starts. */
+body:has(#rebirth[data-rebirth-phase]:not([data-rebirth-phase="return"])) main.arena {
+  visibility: hidden;
+}

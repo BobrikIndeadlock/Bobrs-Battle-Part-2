@@ -142,7 +142,7 @@ function renderCount(counter, count){
 }
 function captainUpdate(){
  captainTurn=turn%2;
- const choosing=state!=='idle'&&state!=='done';
+ const choosing=state==='choose'||state==='resolving';
  $('scene').dataset.draftPhase=state;
  $('scene').dataset.paletteSide=choosing?String(captainTurn):'';
  $('compare').dataset.paletteSide=String(captainTurn);
@@ -184,7 +184,17 @@ function displayGrid(){
   button.style.gridColumn=String(index%5+1);
   button.style.gridRow=String(Math.floor(index/5)+1);
   button.style.animationDelay=(index*.038)+'s';
-  button.append(...cardArt(hero));
+  const [art,price]=cardArt(hero);
+  const core=document.createElement('span');
+  core.className='draft-card-core';
+  art.className='draft-card-face';
+  const back=new Image();
+  back.alt='';
+  back.draggable=false;
+  back.className='draft-card-back';
+  back.src='media/images/draft-card-back.png';
+  core.append(art,back);
+  button.append(core,price);
   button.onclick=()=>pickCard(hero.id);
   grid.append(button);
  });
@@ -193,6 +203,7 @@ function displayGrid(){
 function refreshGrid(){
  const legal=new Set(playableCards().map(card=>card.id));
  const choosing=state==='choose';
+ const veiled=['summoning','cutscene','revealing'].includes(state);
  const byId=new Map(available.map(card=>[card.id,card]));
  for(const button of $('grid').children){
   const hero=byId.get(button.dataset.cardId);
@@ -202,7 +213,7 @@ function refreshGrid(){
   button.disabled=!choosing;
   if(locked)button.setAttribute('aria-disabled','true');
   else button.removeAttribute('aria-disabled');
-  button.setAttribute('aria-label',hero.name+' · '+hero.cost+' очков'+(locked?' · печать баланса':''));
+  button.setAttribute('aria-label',veiled?'Закрытая карта':hero.name+' · '+hero.cost+' очков'+(locked?' · печать баланса':''));
  }
 }
 function explainBlocked(hero){
@@ -213,6 +224,7 @@ async function summon(){
  const controller=new AbortController();
  summonController=controller;
  const bookVisual=window.grimoireVisual?.begin();
+ window.chronosRebirth.prepare();
  state='summoning';
  $('book').disabled=true;
  available=[...baseCharacters];
@@ -221,7 +233,7 @@ async function summon(){
  status('Гримуар пробуждается…');
 
  const fx=$('fx'),grid=$('grid');
- grid.classList.add('summon-preparing');
+ grid.classList.add('summon-preparing','rebirth-veiled');
  displayGrid();
  for(const card of grid.children)card.classList.add('summoned-tile');
  try{
@@ -239,16 +251,41 @@ async function summon(){
   console.warn('Summoning effects unavailable:',error);
  }finally{
   bookVisual?.finish();
-  if(summonController===controller){
-   summonController=null;
-   fx.replaceChildren();
-   state='choose';
-   refreshGrid();
-   grid.classList.remove('summon-preparing','summon-materializing');
-   captainUpdate();
-   turnStatus();
-  }
  }
+
+ if(summonController!==controller)return;
+ fx.replaceChildren();
+ grid.classList.remove('summon-preparing','summon-materializing');
+ state='cutscene';
+ captainUpdate();
+ refreshGrid();
+ status('');
+ const arena=$('scene').closest('main');
+ arena.inert=true;
+ try{
+  if(!await delay(880,controller.signal))return;
+  await window.chronosRebirth.play(controller.signal);
+ }catch(error){
+  if(controller.signal.aborted)return;
+  console.warn('Rebirth effects unavailable:',error);
+ }finally{
+  arena.inert=false;
+ }
+
+ if(summonController!==controller)return;
+ state='revealing';
+ captainUpdate();
+ grid.classList.add('rebirth-turning');
+ void grid.offsetWidth;
+ grid.classList.remove('rebirth-veiled');
+ if(!rosterMotion.matches&&!await delay(850,controller.signal))return;
+ if(summonController!==controller)return;
+ summonController=null;
+ grid.classList.remove('rebirth-turning');
+ state='choose';
+ captainUpdate();
+ refreshGrid();
+ turnStatus();
 }
 
 function ensureCompareStageFx(){const panel=$('compare');let fx=panel.querySelector('.compare-stage-fx');if(!fx){fx=document.createElement('div');fx.className='compare-stage-fx';fx.innerHTML='<div class="compare-halo"></div><div class="compare-halo-two"></div><div class="compare-runes"></div><div class="compare-flash-layer"></div>';panel.prepend(fx)}return fx}
@@ -405,7 +442,7 @@ function reset(){
  chronosController?.abort();
  summonController?.abort();
  summonController=null;
- $('grid').classList.remove('summon-preparing','summon-materializing');
+ $('grid').classList.remove('summon-preparing','summon-materializing','rebirth-veiled','rebirth-turning');
  closeMovie();
  $('finish').classList.remove('visible','vs-intro','vs-armies','vs-ready');
  $('finalTeams').replaceChildren();

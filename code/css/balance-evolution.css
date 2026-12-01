@@ -1,0 +1,241 @@
+/* Painted enamel and inset numerals follow the existing hospital placards. */
+.hospital #scene .captain.left { --tally-metal: #b7c58e; }
+.hospital #scene .captain.right { --tally-metal: #d7b583; }
+.hospital #scene .captain .balanced-tally {
+  min-width: min(15.8em, 83%);
+  color: #e6e5d6;
+  background: linear-gradient(178deg,#383f37,#252c26 62%,#242923);
+  border-color: #747d6b;
+  box-shadow: inset 0 1px #e4e6cd38,inset 0 -2px #141914,0 2px 3px #101510b0;
+  font-variant-numeric: tabular-nums;
+}
+.hospital #scene .captain .balanced-tally strong { color: var(--tally-metal); }
+.hospital #scene .captain .balanced-tally.is-filled {
+  border-color: var(--tally-metal);
+  box-shadow: inset 0 -2px var(--tally-metal),inset 0 1px #e0dfba4a,0 2px 3px #101510b0;
+}
+.hospital #scene .balanced-tally .captain-score {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: .28em;
+  min-width: 5.2em;
+}
+.captain-score .score-unit { color: #aeb8a7; }
+.cap-projection { color: var(--tally-metal); font-weight: 700; }
+.cap-projection[hidden] { display: none; }
+
+.balance-meter {
+  --reading: .5;
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 75.5%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .58em;
+  width: clamp(116px,11.8%,207px);
+  padding: .23em .50em;
+  color: #e4e6cd;
+  font: 700 clamp(10px,.83vw,15px)/1.14 Ward,sans-serif;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(175deg,#383f39,#272d29);
+  border: 1px solid #737968;
+  box-shadow: inset 0 1px #dce1cb2c, 0 2px 4px #0e130ebd;
+  pointer-events: none;
+}
+.balance-meter output { width: 3.8em; text-align: center; white-space: nowrap; }
+.balance-scale {
+  position: relative;
+  height: .61em;
+  flex: 1;
+  background: linear-gradient(90deg,#97ab78 0%,#506050 50%,#b58d6d 100%);
+  border: 1px solid #20271f;
+  box-shadow: inset 0 1px 3px #141b14bf;
+}
+.balance-scale::before {
+  content: "";
+  position: absolute;
+  inset: -2px auto -2px 50%;
+  width: 1px;
+  background: #e1dfbd89;
+}
+.balance-scale::after {
+  content: "";
+  position: absolute;
+  inset: -3px auto -3px calc(var(--reading)*100%);
+  width: 2px;
+  transform: translateX(-50%);
+  background: #efe5bc;
+  box-shadow: 0 0 2px #161b15;
+  transition: left .3s ease-out;
+}
+
+.balance-preview {
+  position: absolute;
+  z-index: 6;
+  inset: auto 28.5% 2.7%;
+  padding: .52em .78em;
+  border: 1px solid #8a9280;
+  background: linear-gradient(172deg,#323b32,#202721 81%);
+  box-shadow: inset 0 1px #e0e4ca31,inset 0 -2px #151b17,0 3px 8px #101412bd;
+  color: #e8e8d9;
+  font: 400 clamp(12px,.91vw,17px)/1.25 Ward,sans-serif;
+  pointer-events: none;
+}
+.balance-preview[data-mode="review"] { pointer-events: auto; }
+.balance-preview.is-restricted { border-color: #ab886e; }
+#scene:has(#balancePreview:not([hidden])) > #status { visibility: hidden; }
+.balance-preview-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .15em .85em;
+}
+#balancePlayer { font-weight: 700; font-size: 1.14em; }
+#balanceOutcome { color: #cbd6a7; font-weight: 700; }
+.is-restricted #balanceOutcome { color: #e3b491; }
+.balance-facts {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: .35em;
+  margin: .35em 0 0;
+  padding-top: .31em;
+  border-top: 1px solid #7381737a;
+}
+.balance-facts > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .05em .37em;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-inline: .33em;
+}
+.balance-facts > div + div { border-inline-start: 1px solid #66726469; }
+.balance-facts dt { color: #c8cfc0; font-size: .90em; }
+.balance-facts dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+#balanceRestriction { color: #f0d7c2; margin: .38em 0 0; }
+.balance-review-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: .55em;
+  margin-top: .55em;
+}
+.balance-review-actions button {
+  min-height: 44px;
+  padding: .32em .92em;
+  color: #e9eadb;
+  font: inherit;
+  background: #2b342c;
+  border: 1px solid #88927e;
+  cursor: pointer;
+}
+.balance-review-actions #balanceConfirm {
+  font-weight: 700;
+  color: #f1f0dc;
+  border-color: #a5b484;
+  background: #404e36;
+}
+.balance-review-actions button:focus-visible {
+  outline: 2px solid #dce4b5;
+  outline-offset: 2px;
+}
+.balance-meter[hidden],.balance-preview[hidden],.balance-preview [hidden] { display: none; }
+
+.hospital #grid .balanced-tile .draft-card-face { transition: filter .24s ease; }
+.hospital #grid .balanced-tile.balance-sealed .draft-card-face {
+  filter: brightness(.83) saturate(.80);
+}
+.hospital #grid.grid > button.balanced-tile::after {
+  content: "Баланс";
+  position: absolute;
+  z-index: 2;
+  inset: 64% auto auto 50%;
+  width: max-content;
+  max-width: 88%;
+  aspect-ratio: auto;
+  display: block;
+  padding: .12em .43em .16em;
+  transform: translate(-50%,.15em);
+  opacity: 0;
+  color: #f0ddc5;
+  background: linear-gradient(#584c3f,#3c352e);
+  border: 1px solid #ad947a;
+  border-inline: 3px double #c0aa8e;
+  border-radius: 0;
+  box-shadow: inset 0 1px #dcbe9e40,0 1px 3px #100e0abc;
+  font: 700 clamp(9px,.83vw,16px)/1.15 Ward,sans-serif;
+  letter-spacing: .045em;
+  pointer-events: none;
+  transition: opacity .24s ease,transform .24s ease;
+}
+.hospital #grid.grid > button.balanced-tile.balance-sealed::after {
+  opacity: 1;
+  transform: translate(-50%,0);
+}
+
+.hospital #finish .balance-final {
+  position: absolute;
+  inset: auto 0 max(-.4em,-1vh);
+  margin: 0;
+  transform: translateY(85%);
+  opacity: 0;
+  color: #d7ddc5;
+  font: 400 clamp(11px,1vw,17px)/1.2 Ward,sans-serif;
+  text-shadow: 0 1px 3px #111610;
+  transition: opacity .5s ease;
+}
+.hospital #finish .balance-final strong {
+  display: block;
+  color: #e2e4cd;
+  font-size: 1.55em;
+  font-variant-numeric: tabular-nums;
+}
+.hospital #finish.vs-ready .balance-final { opacity: 1; }
+
+@media (max-width: 620px) and (orientation: portrait) {
+  .hospital #scene .captain .balanced-tally {
+    min-width: 0;
+    font-size: 11px;
+  }
+  .balance-meter {
+    top: calc(56.25vw + 86px);
+    width: 117px;
+    min-height: 19px;
+  }
+  .balance-preview {
+    inset: calc(56.25vw + 119px + 57vw) 4% auto;
+    font-size: 14px;
+  }
+  .balance-facts > div {
+    flex-direction: column;
+    align-items: center;
+    padding-inline: .12em;
+    text-align: center;
+  }
+  .arena:has(#balancePreview:not([hidden])) {
+    min-height: max(100dvh,calc(113.25vw + 295px)) !important;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .hospital #scene .captain .balanced-tally {
+    min-width: 0;
+    gap: .33em;
+    padding-inline: .44em;
+    margin-left: -.6em;
+  }
+  .hospital #scene .captain.right .balanced-tally { margin-left: .6em; }
+  .hospital #scene .balanced-tally .captain-score { min-width: 4.2em; }
+  .balance-meter { top: 20.5%; }
+  .balance-preview { inset: auto 23% 1.8%; font-size: 10px; padding: .30em .58em; }
+  .balance-facts { margin-top: .25em; padding-top: .20em; }
+  .balance-review-actions { margin-top: .30em; }
+  .hospital #finish .balance-final { font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .balance-scale::after,.hospital #grid .balanced-tile .draft-card-face,
+  .hospital #grid.grid > button.balanced-tile::after,.hospital #finish .balance-final { transition: none; }
+}

@@ -1,6 +1,9 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
 const balance=window.BobrsBalance;
+const forecastCache=window.BobrsBalanceForecast.createCache(balance);
+const submitPlayerCard = id=>pickCard(id);
+const balancePanel=window.BobrsBalanceInterface.create($('grid'),submitPlayerCard);
 const judgment=window.bananchikJudgment.create();
 const connections=window.characterConnections.create();
 const captains=balance.captains.map(captain=>captain.name);
@@ -130,8 +133,7 @@ function renderRoster(roster, members){
  }
 }
 const rosterMotion=matchMedia('(prefers-reduced-motion: reduce)');
-function renderCount(counter, count){
- const label=count+' / 5';
+function renderNumber(counter, label){
  if(counter.textContent===label&&counter.firstElementChild)return;
  const value=document.createElement('span');
  value.textContent=label;
@@ -145,6 +147,7 @@ function renderCount(counter, count){
 }
 function captainUpdate(){
  captainTurn=turn%2;
+ const scores=teams.map(balance.sum);
  const choosing=state==='choose'||state==='resolving';
  $('scene').dataset.draftPhase=state;
  $('scene').dataset.paletteSide=choosing?String(captainTurn):'';
@@ -154,15 +157,18 @@ function captainUpdate(){
   const captain=$('cap'+side);
   captain.classList.toggle('active',choosing&&captainTurn===side);
   captain.classList.toggle('dim',choosing&&captainTurn!==side);
-  renderCount($('capCount'+side),teams[side].length);
-  setText('capScore'+side,balance.sum(teams[side])+' / '+balance.target+' очков');
+  renderNumber($('capCount'+side),teams[side].length+' / '+balance.teamSize);
+  renderNumber($('capScore'+side),String(scores[side]));
+  captain.querySelector('.balanced-tally').classList.toggle('is-filled',teams[side].length===balance.teamSize);
   const roster=$('teamTiny'+side);
   roster.hidden=state==='idle';
   renderRoster(roster,teams[side]);
  }
+ balancePanel.update(state==='choose'?forecastCache.get(available,teams,captainTurn):null,scores,choosing);
 }
 function playableCards(){
- return available.filter(card=>balance.permits(available,teams,captainTurn,card.id));
+ const legal=forecastCache.get(available,teams,captainTurn).legal;
+ return available.filter(card=>legal.has(card.id));
 }
 function cardArt(hero,deferred=false){
  const portrait=new Image();
@@ -200,29 +206,30 @@ function displayGrid(deferFaces=false){
   back.src='media/images/draft-card-back.png';
   core.append(art,back);
   button.append(core,price);
-  button.onclick=()=>pickCard(hero.id);
+  button.setAttribute('aria-controls','balancePreview');
+  button.onclick=event=>balancePanel.activate(hero.id,event);
   grid.append(button);
  });
  refreshGrid();
 }
 function refreshGrid(){
  const choosing=state==='choose';
- const legal=choosing?new Set(playableCards().map(card=>card.id)):null;
+ const legal=choosing?forecastCache.get(available,teams,captainTurn).legal:null;
  const veiled=['summoning','cutscene','revealing'].includes(state);
  const byId=new Map(available.map(card=>[card.id,card]));
  for(const button of $('grid').children){
   const hero=byId.get(button.dataset.cardId);
   if(!hero)continue;
-  const locked=choosing&&!legal.has(hero.id);
+  const locked=choosing?!legal.has(hero.id):button.classList.contains('balance-sealed');
   button.classList.toggle('balance-sealed',locked);
   button.disabled=!choosing;
   if(locked)button.setAttribute('aria-disabled','true');
   else button.removeAttribute('aria-disabled');
-  button.setAttribute('aria-label',veiled?'Закрытая карта':hero.name+' · '+hero.cost+' очков'+(locked?' · печать баланса':''));
+  button.setAttribute('aria-label',veiled?'Закрытая карта':hero.name+' · '+hero.cost+' очков'+(locked?' · ограничение баланса':''));
  }
 }
 function explainBlocked(hero){
- status('Печать баланса · если выбрать «'+hero.name+'», разделить оставшиеся карты на две пятёрки с итогом 34–36 очков у каждой команды уже не получится.');
+ balancePanel.explain(hero.id);
 }
 async function decodeFaces(grid,signal){
  for(const image of grid.querySelectorAll('.draft-card-face[data-src]')){
@@ -325,8 +332,8 @@ async function playSelection(hero,side,signal){
 
 async function waitForRoster(side, signal){
  const slot=$('teamTiny'+side).children[teams[side].length-1];
- const counter=$('capCount'+side);
- const active=[...(slot?.getAnimations()??[]),...counter.getAnimations({subtree:true})]
+ const tally=$('cap'+side).querySelector('.balanced-tally');
+ const active=[...(slot?.getAnimations()??[]),...tally.getAnimations({subtree:true})]
   .filter(animation=>animation.playState!=='finished');
  if(!active.length||signal.aborted)return;
  let cancelled;
@@ -397,6 +404,8 @@ let summonController=null;
 function skipVsIntro(){const finish=$('finish');finish.classList.add('vs-intro','vs-armies','vs-ready');finish.querySelectorAll('.vs-small-card,.vs-team').forEach(el=>{el.style.animation='none';el.style.opacity='1';el.style.transform='none';el.style.filter='none'});finish.querySelectorAll('.vs-captain,.vs-mark,.vs-headline').forEach(el=>{el.style.animation='none';el.style.opacity='1';el.style.transform='none';el.style.filter='none'})}
 function showFinish(animate=true){
  status('Драфт завершён · ПРОТИВОСТОЯНИЕ');
+ setText('balanceFinalScore',teams.map(balance.sum).join(' : '));
+ setText('balanceFinalStatus',balance.canFinish([],teams)?'Баланс соблюдён':'Итог вне допустимого диапазона');
  const box=$('finalTeams'),finish=$('finish');
  finish.classList.remove('vs-intro','vs-armies','vs-ready');
  finish.querySelectorAll('.vs-captain,.vs-mark,.vs-headline,.vs-team,.vs-small-card').forEach(el=>{el.style.removeProperty('animation');el.style.removeProperty('opacity');el.style.removeProperty('transform');el.style.removeProperty('filter')});
@@ -496,6 +505,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 function reset(){
  draftController.abort();
+ forecastCache.reset();
  judgment.reset();
  connections.reset();
  draftController=new AbortController();

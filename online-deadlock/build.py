@@ -140,8 +140,8 @@ def add_campaign(output, html):
     (output / 'index.html').write_text(html, encoding='utf-8')
 
     first = (ROOT / 'code/js/first-draft.js').read_text(encoding='utf-8')
-    first = replace_once(first, 'button.onclick=()=>pickCard(hero.id);',
-                        "button.onclick=()=>campaignDispatch('choose',hero.id);")
+    first = replace_once(first, 'const submitPlayerCard = id=>pickCard(id);',
+                        "const submitPlayerCard = id=>campaignDispatch('choose',id);")
     first = replace_once(first, "$('book').onclick=summon;$('restart').onclick=reset;",
                         "$('book').onclick=()=>campaignDispatch('summon');$('restart').onclick=()=>campaignDispatch('restart');")
     close = first.rindex('})();')
@@ -160,7 +160,8 @@ def add_campaign(output, html):
 def version_online_scripts(output):
     # Pages caches individual files. Keep the controllers and the wire protocol in one build.
     modules = ('campaign.mjs', 'room.mjs', 'rules.mjs', 'draft-data.mjs')
-    controllers = ('code/js/balanced-draft.js', 'code/js/first-draft.js', 'code/js/deadlock-draft.js',
+    controllers = ('code/js/balanced-draft.js', 'code/js/balance-forecast.js', 'code/js/balance-interface.js',
+                   'code/js/first-draft.js', 'code/js/deadlock-draft.js',
                    'code/js/rebirth-light.js', 'code/js/chronos-rebirth.js',
                    'code/js/bananchik-judgment.js', 'code/js/character-connections.js',
                    'code/js/connections-materials.js', 'code/js/connections-geometry.js',

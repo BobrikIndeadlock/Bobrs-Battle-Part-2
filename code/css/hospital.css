@@ -492,3 +492,25 @@
 }
 
 .hospital.bobrs-page-hidden #compare * { animation-play-state: paused; }
+
+
+/* Covering scenes have their own art. Avoid repainting the same hospital under an opaque frame. */
+.hospital:has(#intro-stage:not(.open),#finish.visible,#dlPhase.active) main.arena { visibility: hidden; }
+#grid.rebirth-turning .draft-card-core { will-change: transform; }
+
+/* These layers contain only secondary glows. The artwork and their animation curves are shared. */
+#fx .bobrs-summon-orb::before,
+#fx .bobrs-summon-orb::after,
+#fx .bobrs-summon-orb :is(.hell-tail,.summon-wake,.summon-halo) { will-change: transform, opacity; }
+
+[data-effect-budget="limited"] .hospital #dlPhase .dl-coin-stage { filter: none; }
+/* The VS fills the viewport with opaque art. The legacy translucent dialog blur cannot be seen. */
+.hospital #finish.vs-finisher {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* The original projection stays in its own 3D context. Flattening the nearly
+   empty forecourt before the camera moves avoids a large intermediate layer. */
+.hospital #intro-stage { isolation: auto; }
+.hospital #intro-stage.open #intro-world { will-change: auto; }

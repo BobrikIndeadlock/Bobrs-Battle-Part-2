@@ -7,16 +7,24 @@ const summoningRitual = (() => {
     ember: '../throne/ember.webp',
   };
   const textures = new Map();
-  const loaded = Promise.all(Object.entries(filenames).map(async ([key, filename]) => {
-    const image = new Image();
-    image.src = media + filename;
-    try {
-      await image.decode();
-      textures.set(key, image);
-    } catch (error) {
-      console.warn('Summoning texture unavailable:', filename, error);
-    }
-  }));
+  const loads = new Map();
+  const hospitalLights = new Set(['left','right','light','book']);
+  function prepare(hospital) {
+    return Promise.all(Object.entries(filenames).flatMap(([key,filename]) => {
+      if (hospital && hospitalLights.has(key)) return [];
+      if (!loads.has(key)) {
+        const image = new Image();
+        image.src = media + filename;
+        loads.set(key,image.decode().then(() => textures.set(key,image)).catch(error => {
+          console.warn('Summoning texture unavailable:',filename,error);
+        }));
+      }
+      return [loads.get(key)];
+    }));
+  }
+  document.getElementById('intro-stage')?.addEventListener('intro:complete',() => {
+    prepare(Boolean(document.querySelector('.hospital-book-origin')));
+  },{once:true});
 
   const sceneWidth = 960;
   const sceneHeight = 540;
@@ -68,7 +76,6 @@ const summoningRitual = (() => {
     function plate(name, x, y, w, h, alpha) {
       const image = textures.get(name);
       if (!image || alpha <= 0) return;
-      if (hospital && ['left','right','light','book'].includes(name)) return;
       context.globalAlpha = clamp(alpha);
       context.drawImage(image, x, y, w, h);
     }
@@ -107,25 +114,27 @@ const summoningRitual = (() => {
       }
       const sinceImpact = time - impact;
       const charge = smooth((time - 4060) / (impact - 4060));
-      const approach = smooth(time / 530) * (1 - smooth((time - 970) / 620));
-      const flash = sinceImpact < 0 ? 0 : Math.exp(-sinceImpact / 165);
       const residual = sinceImpact < 0 ? 1 : 1 - smooth(sinceImpact / 1470);
-      const surface = (.31 * approach + .32 * charge * residual + .46 * flash);
-      // The moving light pass is painted from the castle's own stone and metal texture.
-      plate('light', 0, 0, sceneWidth, sceneHeight, surface);
-      let leftLight = 0;
-      let rightLight = 0;
-      paths.forEach((path, index) => {
-        const age = time - firstEmission - index * spacing;
-        if (age < 0 || age > flight) return;
-        const flamePosition = point(path, age);
-        const proximity = (1 - smooth(Math.abs(flamePosition.y - 321) / 165)) * .16;
-        leftLight += proximity * (1 - smooth(Math.abs(flamePosition.x - 277) / 185));
-        rightLight += proximity * (1 - smooth(Math.abs(flamePosition.x - 681) / 185));
-      });
-      plate('book', 335, 351, 290, 189, approach * .54 + flash * .29);
-      plate('left', 146, 200, 288, 258, Math.min(.52, leftLight) + flash * .22);
-      plate('right', 526, 200, 288, 258, Math.min(.52, rightLight) + flash * .22);
+      if (!hospital) {
+        const approach = smooth(time / 530) * (1 - smooth((time - 970) / 620));
+        const flash = sinceImpact < 0 ? 0 : Math.exp(-sinceImpact / 165);
+        const surface = (.31 * approach + .32 * charge * residual + .46 * flash);
+        // The moving light pass is painted from the castle's own stone and metal texture.
+        plate('light', 0, 0, sceneWidth, sceneHeight, surface);
+        let leftLight = 0;
+        let rightLight = 0;
+        paths.forEach((path, index) => {
+          const age = time - firstEmission - index * spacing;
+          if (age < 0 || age > flight) return;
+          const flamePosition = point(path, age);
+          const proximity = (1 - smooth(Math.abs(flamePosition.y - 321) / 165)) * .16;
+          leftLight += proximity * (1 - smooth(Math.abs(flamePosition.x - 277) / 185));
+          rightLight += proximity * (1 - smooth(Math.abs(flamePosition.x - 681) / 185));
+        });
+        plate('book', 335, 351, 290, 189, approach * .54 + flash * .29);
+        plate('left', 146, 200, 288, 258, Math.min(.52, leftLight) + flash * .22);
+        plate('right', 526, 200, 288, 258, Math.min(.52, rightLight) + flash * .22);
+      }
 
       if (sinceImpact >= 0) {
         const rayAlpha = smooth(sinceImpact / 44) *
@@ -217,8 +226,8 @@ const summoningRitual = (() => {
   }
 
   async function play({ scene, grid, layer, signal, onCharge, onReveal, onBookFrame, origin }) {
-    await loaded;
-    if (signal.aborted || document.hidden) return;
+    await prepare(Boolean(origin));
+    if (signal.aborted) return;
 
     const compact = matchMedia('(max-width: 850px), (max-height: 500px)').matches;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -275,8 +284,14 @@ const summoningRitual = (() => {
       let previousFrame;
       let frameCost = 16.7;
       let budgeted = false;
-      const interval = 1000 / (compact ? 24 : 30);
-      const watchdog = setTimeout(finish, duration + 1400);
+      let pausedAt = null;
+      let deadline;
+      let watchdog;
+
+      function armWatchdog(ms) {
+        deadline = performance.now()+ms;
+        watchdog = setTimeout(finish,ms);
+      }
       signal.addEventListener('abort', finish, { once: true });
       document.addEventListener('visibilitychange', visibilityChanged);
       reduced.addEventListener('change', motionChanged);
@@ -301,7 +316,22 @@ const summoningRitual = (() => {
       }
 
       function visibilityChanged() {
-        if (document.hidden) finish();
+        const now = performance.now();
+        if (document.hidden && pausedAt === null) {
+          pausedAt = now;
+          clearTimeout(watchdog);
+          cancelAnimationFrame(frame);
+          flights.forEach(animation=>animation.pause());
+        } else if (!document.hidden && pausedAt !== null) {
+          const hiddenTime = now-pausedAt;
+          if (started !== null) started += hiddenTime;
+          if (lastPaint !== null) lastPaint += hiddenTime;
+          previousFrame = undefined;
+          flights.forEach(animation=>animation.play());
+          armWatchdog(Math.max(0,deadline-pausedAt));
+          pausedAt = null;
+          frame = requestAnimationFrame(draw);
+        }
       }
 
       function motionChanged() {
@@ -319,6 +349,7 @@ const summoningRitual = (() => {
           if (time>440 && frameCost>26) {
             budgeted = true;
             layer.classList.add('summon-budget');
+            document.documentElement.dataset.effectBudget = 'limited';
             canvas.width = 640;
             canvas.height = 360;
             context.scale(canvas.width / sceneWidth, canvas.height / sceneHeight);
@@ -341,7 +372,9 @@ const summoningRitual = (() => {
             onReveal();
           }
           if (orbs.length && time >= fadeStart + fadeDuration) removeOrbs();
-          const gap = lastPaint === null ? interval : now - lastPaint;
+          // The compositor keeps every orb on its original timeline. Only the haze pass is sampled less often.
+        const interval = 1000 / (budgeted && time < impact ? 20 : compact ? 24 : 30);
+        const gap = lastPaint === null ? interval : now - lastPaint;
           if (gap >= interval - .4) {
             if (!still) onBookFrame?.(time, bookTiming);
             paint(time, paths, still);
@@ -354,7 +387,9 @@ const summoningRitual = (() => {
         }
       }
 
+      armWatchdog(duration+1400);
       frame = requestAnimationFrame(draw);
+      if (document.hidden) visibilityChanged();
     });
   }
 

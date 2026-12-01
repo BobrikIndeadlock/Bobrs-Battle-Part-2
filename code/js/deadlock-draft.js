@@ -25,8 +25,9 @@
   if(im.alt!==h.name)im.alt=h.name;
  }
  function syncSlots(root,entries,kind){while(root.children.length>entries.length)root.lastElementChild.remove();entries.forEach((entry,i)=>{let el=root.children[i];if(!el){el=document.createElement('div');root.append(el)}const hero=entry?heroes[entry.id]:null,key=hero?String(hero.id):'empty';const cls=kind==='pick'?'dl-slot':'dl-ban-mini';if(el.dataset.heroKey!==key){el.dataset.heroKey=key;el.className=cls+(hero?'':' empty');el.replaceChildren();el.title=hero&&kind==='ban'?hero.name:'';if(hero){const im=new Image();el.append(im)}if(kind==='pick'){const txt=document.createElement('span');txt.textContent=hero?hero.name:`${i+1}. Ожидание`;el.append(txt)}}if(hero)setPortrait(el.querySelector('img'),hero)})}
- function renderAltar(){const timeline=$('dlOrder');if(timeline.children.length!==order.length){timeline.replaceChildren();order.forEach(([type,place],i)=>{const el=document.createElement('div');el.innerHTML=`${i+1}<b>${type==='ban'?'⊘':'⚔'}</b>${type==='ban'?'БАН':'ПИК'} ${place+1}`;timeline.append(el)})}order.forEach(([type,place],i)=>{const el=timeline.children[i];el.className='dl-order-item '+type+(i===step?' now':i<step?' done':'');el.dataset.paletteSide=String(sideOf(place));if(i===step)el.setAttribute('aria-current','step');else el.removeAttribute('aria-current')});const list=history.filter(h=>h.type==='ban');syncSlots($('dlCentralBans'),Array.from({length:6},(_,i)=>list[i]||null),'ban')}
- function update(){renderAltar();if(step>=order.length){showEnd();return}const [type,place]=turn(),side=sideOf(place);$('dlDraftScreen').dataset.paletteSide=String(side);$('dlStep').textContent=`${type==='ban'?'БАН':'ПИК'} ${step+1} / 18`;$('dlTurnText').textContent=`ХОД ${captains[side].genitive.toUpperCase()}`;$('dlTurnHint').textContent=`МЕСТО ${place+1} · ${type==='ban'?'Запретите одного героя':'Выберите героя в команду'}`;$('dlProgress').style.width=step/18*100+'%';$('dlPlace0').textContent='МЕСТО '+(place1===0?'1':'2')+' · ПИКИ '+picked(0).length+'/6 · БАНЫ '+banned(0).length+'/3';$('dlPlace1').textContent='МЕСТО '+(place1===1?'1':'2')+' · ПИКИ '+picked(1).length+'/6 · БАНЫ '+banned(1).length+'/3';for(let i=0;i<2;i++){$('dlTeam'+i).classList.toggle('current',side===i);const picks=picked(i),bans=banned(i);syncSlots($('dlPicks'+i),Array.from({length:6},(_,j)=>picks[j]||null),'pick');syncSlots($('dlBans'+i),bans,'ban')}$('dlChosenText').textContent=selected===null?'Выберите героя':heroes[selected].name;$('dlConfirm').disabled=animating||selected===null;$('dlConfirm').textContent=type==='ban'?'ЗАПРЕТИТЬ ГЕРОЯ':'ВЫБРАТЬ ГЕРОЯ';$('dlUndo').disabled=animating||!history.length;$('dlHistory').textContent=history.slice(-5).map(h=>`${captains[h.side].name}: ${h.type==='ban'?'бан':'пик'} ${heroes[h.id].name}`).join('  ·  ');renderHeroes()}
+ function renderAltar(){const timeline=$('dlOrder');if(timeline.children.length!==order.length){timeline.replaceChildren();order.forEach(([type,place],i)=>{const el=document.createElement('div');el.innerHTML=`${i+1}<b>${type==='ban'?'⊘':'⚔'}</b>${type==='ban'?'БАН':'ПИК'} ${place+1}`;timeline.append(el)})}order.forEach(([type,place],i)=>{const el=timeline.children[i];const kind='dl-order-item '+type+(i===step?' now':i<step?' done':'');if(el.className!==kind)el.className=kind;const side=String(sideOf(place));if(el.dataset.paletteSide!==side)el.dataset.paletteSide=side;if(i===step&&!el.hasAttribute('aria-current'))el.setAttribute('aria-current','step');else if(i!==step&&el.hasAttribute('aria-current'))el.removeAttribute('aria-current')});const list=history.filter(h=>h.type==='ban');syncSlots($('dlCentralBans'),Array.from({length:6},(_,i)=>list[i]||null),'ban')}
+ function setText(id,value){const element=$(id);if(element.textContent!==value)element.textContent=value}
+ function update(){renderAltar();if(step>=order.length){showEnd();return}const [type,place]=turn(),side=sideOf(place);$('dlDraftScreen').dataset.paletteSide=String(side);setText('dlStep',`${type==='ban'?'БАН':'ПИК'} ${step+1} / 18`);setText('dlTurnText',`ХОД ${captains[side].genitive.toUpperCase()}`);setText('dlTurnHint',`МЕСТО ${place+1} · ${type==='ban'?'Запретите одного героя':'Выберите героя в команду'}`);$('dlProgress').style.width=step/18*100+'%';setText('dlPlace0','МЕСТО '+(place1===0?'1':'2')+' · ПИКИ '+picked(0).length+'/6 · БАНЫ '+banned(0).length+'/3');setText('dlPlace1','МЕСТО '+(place1===1?'1':'2')+' · ПИКИ '+picked(1).length+'/6 · БАНЫ '+banned(1).length+'/3');for(let i=0;i<2;i++){$('dlTeam'+i).classList.toggle('current',side===i);const picks=picked(i),bans=banned(i);syncSlots($('dlPicks'+i),Array.from({length:6},(_,j)=>picks[j]||null),'pick');syncSlots($('dlBans'+i),bans,'ban')}setText('dlChosenText',selected===null?'Выберите героя':heroes[selected].name);$('dlConfirm').disabled=animating||selected===null;$('dlConfirm').textContent=type==='ban'?'ЗАПРЕТИТЬ ГЕРОЯ':'ВЫБРАТЬ ГЕРОЯ';$('dlUndo').disabled=animating||!history.length;setText('dlHistory',history.slice(-5).map(h=>`${captains[h.side].name}: ${h.type==='ban'?'бан':'пик'} ${heroes[h.id].name}`).join('  ·  '));renderHeroes()}
  function renderHeroes(){const search=$('dlSearch').value.trim().toLowerCase(),used=new Map(history.map(h=>[h.id,h])),root=$('dlHeroes');for(const h of heroes){let b=heroButtons.get(h.id);if(!b){b=document.createElement('button');b.type='button';const im=new Image();im.loading='lazy';b.append(im);const label=document.createElement('span');label.textContent=h.name;b.append(label);b.onclick=()=>{if(animating||history.some(x=>x.id===h.id))return;selected=h.id;update()};heroButtons.set(h.id,b);root.append(b)}setPortrait(b.querySelector('img'),h);const usedBy=used.get(h.id);
   const className='dl-hero'+(usedBy?' taken':'')+(selected===h.id?' selected':'');
   const disabled=animating||!!usedBy;
@@ -98,12 +99,25 @@
  }
  let coinCleanup=null;
  const coinModel=$('dlCoin');
- const edgeCount=96;
- const edgeFaces=Array.from({length:edgeCount},(_,i)=>{const edge=document.createElement('div');edge.className='dl-coin-edge';edge.setAttribute('aria-hidden','true');coinModel.append(edge);return edge});
+ let edgeFaces=[];
  let fittedCoinSize=0;
  function fitCoin(){
   const size=coinModel.offsetWidth;
-  if(!size||size===fittedCoinSize)return;
+  if(!size)return;
+  const edgeCount=document.documentElement.dataset.effectBudget==='limited'?64:96;
+  if(size===fittedCoinSize&&edgeFaces.length===edgeCount)return;
+  if(edgeFaces.length!==edgeCount){
+   edgeFaces.forEach(edge=>edge.remove());
+   const ring=document.createDocumentFragment();
+   edgeFaces=Array.from({length:edgeCount},()=>{
+    const edge=document.createElement('div');
+    edge.className='dl-coin-edge';
+    edge.setAttribute('aria-hidden','true');
+    ring.append(edge);
+    return edge;
+   });
+   coinModel.append(ring);
+  }
   fittedCoinSize=size;
   const radius=size/2*Math.cos(Math.PI/edgeCount),half=Math.max(5,size*.028);
   coinModel.style.setProperty('--coin-half',half+'px');
@@ -111,7 +125,8 @@
   coinModel.style.setProperty('--edge-width',(size*Math.sin(Math.PI/edgeCount)+.45)+'px');
   edgeFaces.forEach((edge,i)=>{edge.style.transform=`translate(-50%,-50%) rotateZ(${i*360/edgeCount}deg) translateY(${-radius}px) rotateX(90deg)`});
  }
- if(typeof ResizeObserver==='function')new ResizeObserver(fitCoin).observe(coinModel);window.addEventListener('resize',fitCoin,{passive:true});
+ if(typeof ResizeObserver==='function')new ResizeObserver(fitCoin).observe(coinModel);
+ else window.addEventListener('resize',fitCoin,{passive:true});
  function coinCaption(result){const heads=result==='heads';return (heads?'Орёл · ':'Решка · ')+captains[heads?1:0].name+' на месте 1'}
  function cancelCoin(){if(coinCleanup)coinCleanup();coinCleanup=null;flipping=false}
  function begin(){

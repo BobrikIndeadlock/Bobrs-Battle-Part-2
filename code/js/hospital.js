@@ -4,6 +4,8 @@
   const arena = document.getElementById('scene');
   const selection = document.getElementById('compare');
   if (selection) document.body.append(selection);
+  const finale = document.getElementById('finish');
+  if (finale) document.body.append(finale);
   const phase = document.getElementById('dlPhase');
   const impact = document.getElementById('dlFx');
   const ward = document.getElementById('dlCathedral');
@@ -38,6 +40,7 @@
   let pulseSide = 0;
   let pulseStrength = 1;
   let active;
+  const lightPlates = new Map();
   const n = seed => (Math.sin(seed * 16.72) * 43758.54 % 1 + 1) % 1;
 
   function fit(surface) {
@@ -51,17 +54,25 @@
 
   function glow(context, x, y, radius, shape, color, alpha) {
     if (alpha < .003) return;
-    context.save();
+    const key = radius+'|'+color;
+    let plate = lightPlates.get(key);
+    if (!plate) {
+      plate = document.createElement('canvas');
+      const size = Math.ceil(radius);
+      plate.width = plate.height = size;
+      const paint = plate.getContext('2d');
+      const center = size/2;
+      const gradient = paint.createRadialGradient(center,center,0,center,center,center);
+      gradient.addColorStop(0,color);
+      gradient.addColorStop(.43,color);
+      gradient.addColorStop(1,'#0000');
+      paint.fillStyle=gradient;
+      paint.fillRect(0,0,size,size);
+      lightPlates.set(key,plate);
+    }
     context.globalAlpha = alpha;
-    context.translate(x,y);
-    context.scale(1,shape);
-    const gradient = context.createRadialGradient(0,0,0,0,0,radius);
-    gradient.addColorStop(0,color);
-    gradient.addColorStop(.43,color);
-    gradient.addColorStop(1,'#0000');
-    context.fillStyle = gradient;
-    context.fillRect(-radius,-radius,radius*2,radius*2);
-    context.restore();
+    context.drawImage(plate,x-radius,y-radius*shape,radius*2,2*radius*shape);
+    context.globalAlpha = 1;
   }
 
   function film(surface, time, still) {
@@ -134,7 +145,9 @@
     if (!active || document.hidden || reduced.matches) return;
     if (last) elapsed += Math.min((now-last)/1000,.10);
     last = now;
-    if (now-tickAt >= (compact.matches ? 52 : 41)) {
+    const limited = document.documentElement.dataset.effectBudget === 'limited';
+    const intensive = arena?.dataset.draftPhase === 'summoning' || phase?.classList.contains('active');
+    if (now-tickAt >= (limited && intensive ? 66 : compact.matches ? 52 : 41)) {
       film(active,elapsed,false);
       tickAt = now;
     }

@@ -6,7 +6,8 @@ const baseCharacters=balance.players;
 let available=[],turn=0,state='idle',teams=[[],[]],captainTurn=0,duoLock=[null,null];
 const randomInt=max=>{const r=new Uint32Array(1);if(crypto?.getRandomValues){crypto.getRandomValues(r);return r[0]%max}return Math.floor(Math.random()*max)};
 function shuffle(list){const res=[...list];for(let i=res.length-1;i>0;i--){const j=randomInt(i+1);[res[i],res[j]]=[res[j],res[i]]}return res}
-function status(text){$('status').textContent=text}
+function status(text){setText('status',text)}
+function setText(id,text){const node=$(id);if(node.textContent!==text)node.textContent=text;}
 function turnStatus(){status('Ход команды '+balance.captains[captainTurn].genitive+' · выберите карту')}
 let draftController=new AbortController();
 function delay(ms,signal){
@@ -152,7 +153,7 @@ function captainUpdate(){
   captain.classList.toggle('active',choosing&&captainTurn===side);
   captain.classList.toggle('dim',choosing&&captainTurn!==side);
   renderCount($('capCount'+side),teams[side].length);
-  $('capScore'+side).textContent=balance.sum(teams[side])+' / '+balance.target+' очков';
+  setText('capScore'+side,balance.sum(teams[side])+' / '+balance.target+' очков');
   const roster=$('teamTiny'+side);
   roster.hidden=state==='idle';
   renderRoster(roster,teams[side]);
@@ -161,9 +162,11 @@ function captainUpdate(){
 function playableCards(){
  return available.filter(card=>balance.permits(available,teams,captainTurn,card.id));
 }
-function cardArt(hero){
+function cardArt(hero,deferred=false){
  const portrait=new Image();
- portrait.src=hero.image;
+ portrait.decoding='async';
+ if(deferred)portrait.dataset.src=hero.image;
+ else portrait.src=hero.image;
  portrait.alt='';
  portrait.draggable=false;
  const price=document.createElement('span');
@@ -172,7 +175,7 @@ function cardArt(hero){
  price.setAttribute('aria-hidden','true');
  return [portrait,price];
 }
-function displayGrid(){
+function displayGrid(deferFaces=false){
  const grid=$('grid');
  grid.replaceChildren();
  available.forEach(hero=>{
@@ -184,7 +187,7 @@ function displayGrid(){
   button.style.gridColumn=String(index%5+1);
   button.style.gridRow=String(Math.floor(index/5)+1);
   button.style.animationDelay=(index*.038)+'s';
-  const [art,price]=cardArt(hero);
+  const [art,price]=cardArt(hero,deferFaces);
   const core=document.createElement('span');
   core.className='draft-card-core';
   art.className='draft-card-face';
@@ -201,8 +204,8 @@ function displayGrid(){
  refreshGrid();
 }
 function refreshGrid(){
- const legal=new Set(playableCards().map(card=>card.id));
  const choosing=state==='choose';
+ const legal=choosing?new Set(playableCards().map(card=>card.id)):null;
  const veiled=['summoning','cutscene','revealing'].includes(state);
  const byId=new Map(available.map(card=>[card.id,card]));
  for(const button of $('grid').children){
@@ -219,12 +222,20 @@ function refreshGrid(){
 function explainBlocked(hero){
  status('Печать баланса · если выбрать «'+hero.name+'», разделить оставшиеся карты на две пятёрки с итогом 34–36 очков у каждой команды уже не получится.');
 }
+async function decodeFaces(grid,signal){
+ for(const image of grid.querySelectorAll('.draft-card-face[data-src]')){
+  if(signal.aborted)return;
+  image.src=image.dataset.src;
+  delete image.dataset.src;
+  await image.decode().catch(()=>{});
+ }
+}
+
 async function summon(){
  if(state!=='idle')return;
  const controller=new AbortController();
  summonController=controller;
  const bookVisual=window.grimoireVisual?.begin();
- window.chronosRebirth.prepare();
  state='summoning';
  $('book').disabled=true;
  available=[...baseCharacters];
@@ -234,7 +245,7 @@ async function summon(){
 
  const fx=$('fx'),grid=$('grid');
  grid.classList.add('summon-preparing','rebirth-veiled');
- displayGrid();
+ displayGrid(true);
  for(const card of grid.children)card.classList.add('summoned-tile');
  try{
   await summoningRitual.play({
@@ -262,9 +273,12 @@ async function summon(){
  status('');
  const arena=$('scene').closest('main');
  arena.inert=true;
+ window.chronosRebirth.prepare();
+ const faces=decodeFaces(grid,controller.signal);
  try{
   if(!await delay(880,controller.signal))return;
   await window.chronosRebirth.play(controller.signal);
+  await faces;
  }catch(error){
   if(controller.signal.aborted)return;
   console.warn('Rebirth effects unavailable:',error);
@@ -288,7 +302,6 @@ async function summon(){
  turnStatus();
 }
 
-function ensureCompareStageFx(){const panel=$('compare');let fx=panel.querySelector('.compare-stage-fx');if(!fx){fx=document.createElement('div');fx.className='compare-stage-fx';fx.innerHTML='<div class="compare-halo"></div><div class="compare-halo-two"></div><div class="compare-runes"></div><div class="compare-flash-layer"></div>';panel.prepend(fx)}return fx}
 async function playSelection(hero,side,signal){
  if(rosterMotion.matches)return true;
  const panel=$('compare');
@@ -296,7 +309,6 @@ async function playSelection(hero,side,signal){
  card.className='reveal-card arcane-live arcane-settled flipped selected-for-captain';
  card.innerHTML='<div class="arcane-aura"></div><div class="balanced-selected-art"></div><div class="arcane-rim"></div>';
  card.querySelector('.balanced-selected-art').append(...cardArt(hero));
- ensureCompareStageFx();
  $('compareCards').replaceChildren(card);
  $('compareTitle').textContent=hero.name;
  $('choiceHint').textContent='Команда '+balance.captains[side].genitive;

@@ -98,7 +98,7 @@
     return {cues,duration:cues.at(-1).at+2000};
   }
 
-  function speak(caption, actor, lineIndex, animate) {
+  function speak(caption, actor, lineIndex, animate, onFrame) {
     const paragraphs = window.chronosCinema.prepare(caption,lines[lineIndex]);
     if (lineIndex===1) caption.lastElementChild.classList.add('rebirth-verdict');
     const words = paragraphs.map(line => line.map(word => word.textContent));
@@ -108,6 +108,7 @@
     let cursor = 0;
 
     return animate(duration,time => {
+      onFrame?.(time);
       while (cursor<cues.length && cues[cursor].at<=time) {
         const word = elements[cursor++];
         word.classList.add('spoken');
@@ -162,17 +163,7 @@
         overlay.style.setProperty('--name',String(ramp(0,1,f)));
         light.draw(7+ms/1000,0,0,.8*f);
       });
-      const glimmer = new AbortController();
-      const stopGlimmer = () => glimmer.abort();
-      signal.addEventListener('abort',stopGlimmer,{once:true});
-      const ambience = clock(glimmer.signal)(60000,ms=>light.draw(8+ms/1000,0,0,.8)).catch(()=>{});
-      try {
-        await speak(caption,'Бананчик',1,animate);
-      } finally {
-        stopGlimmer();
-        signal.removeEventListener('abort',stopGlimmer);
-        await ambience;
-      }
+      await speak(caption,'Бананчик',1,animate,ms=>light.draw(8+ms/1000,0,0,.8));
       caption.replaceChildren();
       overlay.dataset.rebirthPhase = 'departure';
       await animate(1900,(ms) => {

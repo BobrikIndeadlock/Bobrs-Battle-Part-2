@@ -15,6 +15,8 @@
   let doorProjection;
   let interiorApproach;
   let watchdog = 0;
+  let deadline = 0;
+  let remaining = null;
   let keyboard = false;
   arena.inert = true;
 
@@ -112,8 +114,22 @@
     if (keyboard) document.getElementById('book')?.focus({ preventScroll: true });
   }
 
+  function armWatchdog(ms) {
+    deadline = performance.now() + ms;
+    watchdog = setTimeout(finish,ms);
+  }
+
   function visibilityChanged() {
-    if (document.hidden && stage.classList.contains('open')) finish();
+    if (!stage.classList.contains('open')) return;
+    if (document.hidden && remaining === null) {
+      remaining = Math.max(0,deadline-performance.now());
+      clearTimeout(watchdog);
+      for (const animation of [approach,doorProjection,interiorApproach]) animation?.pause();
+    } else if (!document.hidden && remaining !== null) {
+      for (const animation of [approach,doorProjection,interiorApproach]) animation?.play();
+      armWatchdog(remaining);
+      remaining = null;
+    }
   }
 
   function motionChanged(event) {
@@ -138,6 +154,7 @@
       interiorApproach = interior.animate(cameraFrames(interior), options);
     }
     stage.dispatchEvent(new CustomEvent('intro:open', { detail: { cameraPosition } }));
-    watchdog = setTimeout(finish, duration + 350);
+    armWatchdog(duration + 350);
+    if (document.hidden) visibilityChanged();
   }, { once: true });
 })();

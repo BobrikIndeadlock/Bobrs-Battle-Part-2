@@ -124,8 +124,7 @@ function campaignGame() {
         if (!same(next.first)) await first.restore(next.first);
         if (next.event) await first.play(next.event);
         if (!next.second) return;
-        await whenClassClears($('movieFinal'), 'active');
-        $('finish').classList.remove('visible');
+        window.BobrsUltimateVS.leave();
         second.open(options.rosters, send, allowed);
         deadlockOpen = true;
       }

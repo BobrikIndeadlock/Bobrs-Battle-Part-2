@@ -122,6 +122,10 @@ def add_campaign(output, html):
     if hashlib.sha256(movie.read_bytes()).hexdigest() != 'cb0a1ae1d17038c13444bf216a4c684fadc7807687533df5f7cf7c07a8a9930f':
         raise ValueError('The original final film must be hydrated by Git LFS')
 
+    clash = ROOT / 'media/video/part-4-captain-clash.mp4'
+    if hashlib.sha256(clash.read_bytes()).hexdigest() != '6ccf885384b2da36a59df327153b85ec5077bcf90de25ac9823b5c32a2fe032b':
+        raise ValueError('Hydrate the original Captain Clash film with Git LFS.')
+
     bar = re.search(r'<aside id="roomBar"[^>]*>.*?</aside>', (ONLINE / 'index.html').read_text(), re.S)[0]
     html = replace_once(html, '<head>', """<head><meta name="referrer" content="no-referrer">
     <script>if (new URLSearchParams(location.hash.slice(1)).has('teams') ||
@@ -166,7 +170,7 @@ def version_online_scripts(output):
                    'code/js/rebirth-light.js', 'code/js/chronos-rebirth.js',
                    'code/js/bananchik-judgment.js', 'code/js/character-connections.js',
                    'code/js/connections-materials.js', 'code/js/connections-geometry.js',
-                   'code/js/connections-renderer.js')
+                   'code/js/connections-renderer.js', 'code/js/ultimate-vs.js')
     scripts = tuple(f'online-deadlock/{name}' for name in modules) + controllers
     digest = hashlib.sha256()
     for file in scripts:

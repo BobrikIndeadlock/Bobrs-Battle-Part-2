@@ -11,7 +11,7 @@
       alert('Модуль Deadlock не загрузился');
       return;
     }
-    document.getElementById('finish')?.classList.remove('visible');
+    window.BobrsUltimateVS.leave();
     window.openDeadlockDraft();
   }
 

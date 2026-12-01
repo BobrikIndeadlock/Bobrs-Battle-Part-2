@@ -367,6 +367,7 @@ async function pickCard(id){
  available=available.filter(card=>card.id!==id);
  turn++;
  if(button)button.hidden=true;
+ if(!available.length)window.BobrsUltimateVS.prepare();
  const hasStory=judgment.enqueue(teams,available.length);
  const hasConnections=connections.enqueue(teams);
  if(hasStory||hasConnections){
@@ -401,108 +402,10 @@ async function pickCard(id){
  if(restoreFocus)$('grid').querySelector('.balanced-tile:not([hidden]):not([aria-disabled])')?.focus({preventScroll:true});
 }
 let summonController=null;
-function skipVsIntro(){const finish=$('finish');finish.classList.add('vs-intro','vs-armies','vs-ready');finish.querySelectorAll('.vs-small-card,.vs-team').forEach(el=>{el.style.animation='none';el.style.opacity='1';el.style.transform='none';el.style.filter='none'});finish.querySelectorAll('.vs-captain,.vs-mark,.vs-headline').forEach(el=>{el.style.animation='none';el.style.opacity='1';el.style.transform='none';el.style.filter='none'})}
 function showFinish(animate=true){
  status('Драфт завершён · ПРОТИВОСТОЯНИЕ');
- setText('balanceFinalScore',teams.map(balance.sum).join(' : '));
- setText('balanceFinalStatus',balance.canFinish([],teams)?'Баланс соблюдён':'Итог вне допустимого диапазона');
- const box=$('finalTeams'),finish=$('finish');
- finish.classList.remove('vs-intro','vs-armies','vs-ready');
- finish.querySelectorAll('.vs-captain,.vs-mark,.vs-headline,.vs-team,.vs-small-card').forEach(el=>{el.style.removeProperty('animation');el.style.removeProperty('opacity');el.style.removeProperty('transform');el.style.removeProperty('filter')});
- $('vsCaptain0').src=$('portrait0').src;
- $('vsCaptain1').src=$('portrait1').src;
- box.replaceChildren();
- teams.forEach((members,i)=>{
-  const block=document.createElement('section');block.className='vs-team';
-  const title=document.createElement('h2');title.className='vs-team-heading';title.textContent='Команда '+balance.captains[i].genitive+' · '+balance.sum(members)+' очков';
-  const row=document.createElement('div');row.className='vs-small-cards';
-  members.forEach((c,j)=>{const wrap=document.createElement('div');wrap.className='vs-small-card';wrap.style.setProperty('--reveal-delay',(j*.39+i*.17)+'s');const img=new Image();img.src=c.image;img.alt=c.name;img.title=c.name;img.loading='eager';wrap.append(img);row.append(wrap)});
-  block.append(title,row);box.append(block);
- });
- closeMovie();
- finish.classList.add('visible');
- if(!animate||rosterMotion.matches){skipVsIntro();return}
- const signal=draftController.signal;
- requestAnimationFrame(()=>{if(!signal.aborted)finish.classList.add('vs-intro')});
- delay(410,signal).then(ready=>{if(ready)finish.classList.add('vs-armies')});
- delay(1900,signal).then(ready=>{if(ready)finish.classList.add('vs-ready')});
+ window.BobrsUltimateVS.start(teams,animate);
 }
-const movie=$('movieFinal');
-const film=$('movieVideo');
-const filmSource=film.getAttribute('src');
-const playButton=$('moviePlay');
-let playRequest=0;
-let videoWatchdog=0;
-let resumeMovie=false;
-function movieShowing(){
- return movie.classList.contains('active')&&!movie.classList.contains('poster');
-}
-function watchMovie(){
- clearTimeout(videoWatchdog);
- if(!movieShowing()||document.hidden)return;
- const position=film.currentTime;
- videoWatchdog=setTimeout(()=>{
-  if(movieShowing()&&film.currentTime===position)playButton.style.display='block';
- },9000);
-}
-function playMovie(){
- if(!movieShowing())return;
- const request=++playRequest;
- playButton.style.display='none';
- if(!film.hasAttribute('src'))film.src=filmSource;
- watchMovie();
- film.play().catch(()=>{
-  if(request===playRequest&&movieShowing()){
-   clearTimeout(videoWatchdog);
-   playButton.style.display='block';
-  }
- });
-}
-function releaseMovie(){
- playRequest++;
- clearTimeout(videoWatchdog);
- resumeMovie=false;
- film.pause();
- if(film.hasAttribute('src')){
-  film.removeAttribute('src');
-  film.load();
- }
- playButton.style.display='none';
-}
-function closeMovie(){
- movie.className='';
- releaseMovie();
-}
-function showMoviePoster(){
- if(!movieShowing())return;
- movie.classList.add('poster');
- releaseMovie();
-}
-film.onplaying=()=>{clearTimeout(videoWatchdog);playButton.style.display='none'};
-film.onwaiting=watchMovie;
-film.onstalled=watchMovie;
-film.onended=showMoviePoster;
-film.onerror=showMoviePoster;
-$('movieSkip').onclick=showMoviePoster;
-playButton.onclick=playMovie;
-$('movieContinue').onclick=()=>{
- if(!movie.classList.contains('poster'))return;
- closeMovie();
- $('finish').classList.add('visible');
- skipVsIntro();
-};
-$('vsSkip').onclick=skipVsIntro;
-document.addEventListener('visibilitychange',()=>{
- if(!movieShowing())return;
- if(document.hidden){
-  resumeMovie=!film.paused;
-  if(resumeMovie)film.pause();
-  clearTimeout(videoWatchdog);
- }else if(resumeMovie){
-  resumeMovie=false;
-  playMovie();
- }
-});
 function reset(){
  draftController.abort();
  forecastCache.reset();
@@ -513,9 +416,7 @@ function reset(){
  summonController?.abort();
  summonController=null;
  $('grid').classList.remove('summon-preparing','summon-materializing','rebirth-veiled','rebirth-turning');
- closeMovie();
- $('finish').classList.remove('visible','vs-intro','vs-armies','vs-ready');
- $('finalTeams').replaceChildren();
+ window.BobrsUltimateVS.reset();
  $('compare').classList.remove('visible','arcane-cinematic','arcane-ready','arcane-flare','arcane-selectable','arcane-resolving');
  $('compareCards').replaceChildren();
  $('scene').classList.remove('arcane-choosing');

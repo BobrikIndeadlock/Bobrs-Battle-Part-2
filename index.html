@@ -40,7 +40,43 @@
     <div class="rewind-caption">ВРЕМЯ ОТКАТЫВАЕТСЯ НАЗАД</div>
   </div>
 </div>
-<div class="compare" id="compare"><div class="compare-title" id="compareTitle"></div><div class="compare-cards" id="compareCards"></div><div class="choice-hint" id="choiceHint"></div></div><div class="finisher vs-finisher" id="finish" role="dialog" aria-modal="true" aria-label="Противостояние капитанов"><div class="vs-noise" aria-hidden="true"></div><div class="vs-lightning" aria-hidden="true"></div><button class="vs-skip" id="vsSkip" type="button">Пропустить заставку</button><div class="vs-frame"><div class="vs-topline">BOBRS BATTLE PART 4</div><div class="vs-main"><div class="vs-captain left"><img class="vs-captain-image" id="vsCaptain0" alt="Капитан Сережа"><div class="vs-name">СЕРЕЖА</div></div><div class="vs-mid"><div class="vs-mark">VS</div><p class="balance-final"><strong id="balanceFinalScore"></strong><span id="balanceFinalStatus"></span></p></div><div class="vs-captain right"><img class="vs-captain-image" id="vsCaptain1" alt="Капитан Данечек"><div class="vs-name">ДАНЕЧЕК</div></div></div><div class="vs-headline">ПРОТИВОСТОЯНИЕ</div><div class="vs-teams" id="finalTeams"></div><div class="vs-actions"><button class="deadlock-next" id="goDeadlock" type="button">⚔ ПЕРЕЙТИ К ДРАФТУ DEADLOCK</button><button id="restart" type="button">НАЧАТЬ НОВЫЙ ДРАФТ</button></div></div></div><div id="movieFinal"><video id="movieVideo" playsinline preload="none" src="media/video/battle-finale.mp4"></video><img id="moviePoster" loading="lazy" decoding="async" src="media/images/battle-finale-poster.jpg" alt="Bobr Fight Part 2"><p id="movieArchive">Архив · Макарыч и Артемон</p><button id="movieSkip">Пропустить видео</button><button id="moviePlay">Воспроизвести</button><button id="movieContinue">Показать команды</button></div><link rel="stylesheet" href="code/css/summoning-ritual.css"><script src="code/js/summoning-ritual.js"></script><script src="code/js/bananchik-judgment.js"></script><script src="code/js/character-connections.js"></script><script src="code/js/balance-forecast.js"></script><script src="code/js/balance-interface.js"></script><script src="code/js/first-draft.js"></script><script src="code/js/captain-portraits.js"></script>
+<div class="compare" id="compare"><div class="compare-title" id="compareTitle"></div><div class="compare-cards" id="compareCards"></div><div class="choice-hint" id="choiceHint"></div></div><section id="finish" class="ultimate-vs" role="dialog" aria-modal="true" aria-label="Противостояние капитанов" tabindex="-1" hidden>
+  <div class="clash-shade" aria-hidden="true"></div>
+  <div class="clash-film" aria-hidden="true">
+    <img id="clashOpening" alt="">
+    <video id="clashVideo" preload="none" playsinline webkit-playsinline disablepictureinpicture disableremoteplayback></video>
+    <img id="clashHold" alt="">
+  </div>
+  <div class="clash-flight" aria-hidden="true"></div>
+  <div class="clash-presentation" hidden>
+    <div class="clash-board">
+      <h1 class="clash-title">BOBRS BATTLE <span>PART 4</span></h1>
+      <div class="clash-image-slot"><img id="clashFinalFrame" alt="Сережа и Данечек стоят друг напротив друга"></div>
+      <div class="clash-versus" aria-label="Против">VS</div>
+      <section class="clash-team" data-team="0" aria-label="Команда Сережи">
+        <div class="clash-squad"></div>
+        <h2>Сережа <span class="clash-score"></span></h2>
+      </section>
+      <section class="clash-team" data-team="1" aria-label="Команда Данечка">
+        <div class="clash-squad"></div>
+        <h2>Данечек <span class="clash-score"></span></h2>
+      </section>
+    </div>
+    <div class="clash-actions" hidden>
+      <button id="goDeadlock" type="button">ПЕРЕЙТИ К DEADLOCK</button>
+      <button id="clashExport2k" type="button">PNG 2K</button>
+      <button id="clashExport4k" type="button">PNG 4K</button>
+      <button id="restart" type="button">Новый драфт</button>
+      <p class="clash-export-note" role="status" hidden></p>
+    </div>
+  </div>
+  <div class="clash-playback" hidden>
+    <p id="clashPlaybackMessage" role="status"></p>
+    <button id="clashPlay" type="button">Воспроизвести ролик</button>
+  </div>
+  <button id="vsSkip" class="clash-skip" type="button">К итоговому постеру</button>
+</section>
+<script src="code/js/summoning-ritual.js"></script><script src="code/js/bananchik-judgment.js"></script><script src="code/js/character-connections.js"></script><script src="code/js/balance-forecast.js"></script><script src="code/js/balance-interface.js"></script><script src="code/js/first-draft.js"></script><script src="code/js/captain-portraits.js"></script>
 <link rel="stylesheet" href="code/css/deadlock.css" id="restoredDeadlockStyles">
 <link rel="stylesheet" href="code/css/deadlock-sound.css" id="deadlockSoundControls"><link rel="stylesheet" href="code/css/altar-details.css" id="referenceAltar"><div aria-label="Вторая фаза: драфт героев Deadlock" id="dlPhase"><button type="button" id="battleSoundToggle" class="dl-btn secondary" aria-pressed="false" aria-label="Звук Deadlock">ЗВУК: ВЫКЛ</button><div class="dl-fog"></div>
 <div id="dlCathedral" aria-hidden="true"><div class="dl-cathedral-world"><canvas></canvas></div></div>
@@ -72,4 +108,4 @@
 <div id="hall92Detail" aria-hidden="true" inert><img id="hall92Card" loading="lazy" decoding="async" alt="Карточка Грита" src="media/cards/grit.png"><button class="h92button" id="hall92CloseCard" type="button">← Вернуться к портретам</button></div>
 </section>
 <script src="code/js/hall-of-legends.js" id="hall92Script"></script>
-<link rel="stylesheet" href="code/css/throne-light.css" id="softLight92Fix"><link rel="stylesheet" href="code/css/release-layout.css" id="releaseQA"><link rel="stylesheet" href="code/css/coin.css" id="coinUnified11"><link rel="stylesheet" href="code/css/animation-pause.css" id="pauseHidden11"><script src="code/js/animation-pause.js" id="pauseHiddenController11"></script><link rel="stylesheet" href="code/css/hospital.css"><script src="code/js/hospital.js"></script><link rel="stylesheet" href="code/css/chronos-rebirth.css"><link rel="stylesheet" href="code/css/bananchik-judgment.css"><link rel="stylesheet" href="code/css/character-connections.css"><link rel="stylesheet" href="code/css/balance-evolution.css"><script src="code/js/connections-materials.js"></script><script src="code/js/connections-geometry.js"></script><script src="code/js/connections-renderer.js"></script><script src="code/js/rebirth-light.js"></script><script src="code/js/chronos-rebirth.js"></script></body></html>
+<link rel="stylesheet" href="code/css/throne-light.css" id="softLight92Fix"><link rel="stylesheet" href="code/css/release-layout.css" id="releaseQA"><link rel="stylesheet" href="code/css/coin.css" id="coinUnified11"><link rel="stylesheet" href="code/css/animation-pause.css" id="pauseHidden11"><script src="code/js/animation-pause.js" id="pauseHiddenController11"></script><link rel="stylesheet" href="code/css/hospital.css"><script src="code/js/hospital.js"></script><link rel="stylesheet" href="code/css/chronos-rebirth.css"><link rel="stylesheet" href="code/css/bananchik-judgment.css"><link rel="stylesheet" href="code/css/character-connections.css"><link rel="stylesheet" href="code/css/balance-evolution.css"><script src="code/js/connections-materials.js"></script><script src="code/js/connections-geometry.js"></script><script src="code/js/connections-renderer.js"></script><script src="code/js/rebirth-light.js"></script><script src="code/js/chronos-rebirth.js"></script><link rel="stylesheet" href="code/css/ultimate-vs.css"><script src="code/js/ultimate-vs.js"></script></body></html>

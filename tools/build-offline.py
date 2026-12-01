@@ -9,6 +9,8 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = 'code/js/balanced-draft.js'
+FINALE = 'code/js/ultimate-vs.js'
+FINAL_FRAME = 'media/ultimate-vs/finale.webp'
 
 
 def build(output):
@@ -35,18 +37,24 @@ document.addEventListener('DOMContentLoaded', () => {
 }, {once: true});
 """
 
-    movie = ROOT / 'media/video/battle-finale.mp4'
-    with movie.open('rb') as film:
-        if film.read(8)[4:] != b'ftyp':
-            raise ValueError('Hydrate the final film with Git LFS before building.')
+    finale = (ROOT / FINALE).read_text(encoding='utf-8')
+    frame = base64.b64encode((ROOT / FINAL_FRAME).read_bytes()).decode('ascii')
+    finale = finale.replace(f"'{FINAL_FRAME}'", f"'data:image/webp;base64,{frame}'")
+    paths.add(FINAL_FRAME)
+
+    for movie in ('battle-finale.mp4', 'part-4-captain-clash.mp4'):
+        with (ROOT / 'media/video' / movie).open('rb') as film:
+            if film.read(8)[4:] != b'ftyp':
+                raise ValueError(f'Hydrate {movie} with Git LFS before building.')
 
     with ZipFile(output, 'w', compression=ZIP_DEFLATED) as archive:
         archive.writestr('index.html', html)
         archive.writestr(CATALOG, catalog)
+        archive.writestr(FINALE, finale)
         for area in ('code', 'media'):
             for path in sorted((ROOT / area).rglob('*')):
                 name = path.relative_to(ROOT).as_posix()
-                if path.is_file() and name != CATALOG and name not in paths:
+                if path.is_file() and name not in {CATALOG, FINALE} and name not in paths:
                     archive.write(path, name)
 
 

@@ -1,6 +1,7 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
 const balance=window.BobrsBalance;
+const judgment=window.bananchikJudgment.create();
 const captains=balance.captains.map(captain=>captain.name);
 const baseCharacters=balance.players;
 let available=[],turn=0,state='idle',teams=[[],[]],captainTurn=0,duoLock=[null,null];
@@ -321,6 +322,24 @@ async function playSelection(hero,side,signal){
  return ready;
 }
 
+async function waitForRoster(side, signal){
+ const slot=$('teamTiny'+side).children[teams[side].length-1];
+ const counter=$('capCount'+side);
+ const active=[...(slot?.getAnimations()??[]),...counter.getAnimations({subtree:true})]
+  .filter(animation=>animation.playState!=='finished');
+ if(!active.length||signal.aborted)return;
+ let cancelled;
+ const abort=new Promise(resolve=>{
+  cancelled=resolve;
+  signal.addEventListener('abort',cancelled,{once:true});
+ });
+ try{
+  await Promise.race([Promise.allSettled(active.map(animation=>animation.finished)),abort]);
+ }finally{
+  signal.removeEventListener('abort',cancelled);
+ }
+}
+
 async function pickCard(id){
  if(state!=='choose')return;
  const hero=available.find(card=>card.id===id);
@@ -340,6 +359,18 @@ async function pickCard(id){
  available=available.filter(card=>card.id!==id);
  turn++;
  if(button)button.hidden=true;
+ if(judgment.enqueue(teams,available.length)){
+  captainUpdate();
+  await waitForRoster(choosingCaptain,signal);
+  if(signal.aborted)return;
+  try{
+   await judgment.play($('scene').closest('main'),signal);
+  }catch(error){
+   if(signal.aborted)return;
+   console.warn('Bananchik presentation unavailable:',error);
+  }
+  if(signal.aborted)return;
+ }
  state=available.length?'choose':'done';
  captainUpdate();
  if(state==='done'){showFinish();return;}
@@ -450,6 +481,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 function reset(){
  draftController.abort();
+ judgment.reset();
  draftController=new AbortController();
  chronosController?.abort();
  summonController?.abort();

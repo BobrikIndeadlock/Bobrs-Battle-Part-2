@@ -25,8 +25,17 @@
   }
 
   let preload;
+  let bananchikArt;
+  function prepareBananchik() {
+    bananchikArt ??= warmArt(successor).catch(error => {
+      bananchikArt = null;
+      throw error;
+    });
+    return bananchikArt;
+  }
+
   function prepare() {
-    preload ??= Promise.all([warmArt(original), warmArt(successor)]).catch(error => {
+    preload ??= Promise.all([warmArt(original), prepareBananchik()]).catch(error => {
       console.warn('Rebirth portraits unavailable:', error);
       return null;
     });
@@ -74,7 +83,13 @@
         if (signal.aborted) { abort(); return; }
         signal.addEventListener('abort',abort,{once:true});
         document.addEventListener('visibilitychange',visibility);
-        update(0,0);
+        try {
+          update(0,0);
+        } catch (error) {
+          detach();
+          reject(error);
+          return;
+        }
         if (!document.hidden) request = requestAnimationFrame(draw);
       });
     };
@@ -103,8 +118,12 @@
     if (lineIndex===1) caption.lastElementChild.classList.add('rebirth-verdict');
     const words = paragraphs.map(line => line.map(word => word.textContent));
     const {cues,duration} = speechPlan(words,lineIndex===1);
-    const elements = paragraphs.flat();
     caption.setAttribute('aria-label',actor+ '. '+lines[lineIndex].join(' '));
+    return revealWords(paragraphs,{cues,duration},animate,onFrame);
+  }
+
+  function revealWords(paragraphs, {cues,duration}, animate, onFrame) {
+    const elements = paragraphs.flat();
     let cursor = 0;
 
     return animate(duration,time => {
@@ -117,31 +136,43 @@
     });
   }
 
-  async function play(signal) {
+  function mountScene(label, className = '') {
     const overlay = document.createElement('section');
     overlay.id = 'rebirth';
     overlay.tabIndex = -1;
     overlay.setAttribute('role','dialog');
     overlay.setAttribute('aria-modal','true');
-    overlay.setAttribute('aria-label','Перерождение Хроноса');
+    overlay.setAttribute('aria-label',label);
+    if (className) overlay.className = className;
     overlay.innerHTML = '<div class="rebirth-dark"></div><div class="rebirth-plate"><img alt=""><canvas aria-hidden="true"></canvas></div><div class="rebirth-dialog"><h2 aria-hidden="true">Бананчик</h2><div class="rebirth-captions"></div></div>';
     const stage = overlay.querySelector('.rebirth-plate');
     const caption = overlay.querySelector('.rebirth-captions');
     const img = stage.querySelector('img');
-    const animate = clock(signal);
+    const canvas = stage.querySelector('canvas');
     const doc = document.documentElement;
-    let light;
-
     document.body.append(overlay);
     doc.classList.add('rebirth-lock');
     overlay.focus({preventScroll:true});
+    return {
+      overlay, stage, caption, img, canvas,
+      close() {
+        doc.classList.remove('rebirth-lock');
+        overlay.remove();
+      },
+    };
+  }
+
+  async function play(signal) {
+    const {overlay, stage, caption, img, canvas, close} = mountScene('Перерождение Хроноса');
+    const animate = clock(signal);
+    let light;
     try {
       const [art] = await Promise.all([
         prepare(),
         animate(1750,(_,f)=>overlay.style.setProperty('--black',String(ramp(0,1,f)))),
       ]);
       if (!art || signal.aborted) return;
-      light = effects(stage.querySelector('canvas'),reduced.matches);
+      light = effects(canvas,reduced.matches);
       light.draw(0,0,0,0);
       overlay.dataset.rebirthPhase = 'chronos';
       img.src = art[0].src;
@@ -178,11 +209,13 @@
     } finally {
       light?.dispose();
       preload = null;
-      doc.classList.remove('rebirth-lock');
-      overlay.remove();
+      close();
     }
   }
 
-  window.chronosRebirth = {prepare,play};
+  window.chronosRebirth = {
+    prepare,play,
+    cinema: {clock,mountScene,ramp,revealWords,prepareBananchik},
+  };
   if (typeof module !== 'undefined') module.exports = {speechPlan,lines};
 })();

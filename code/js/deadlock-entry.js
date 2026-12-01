@@ -2,7 +2,11 @@
   const button = document.getElementById('goDeadlock');
   if (!button) return;
 
+  const finalReady = () => window.BobrsNewDraft.phase() === 'done' &&
+    document.getElementById('finish')?.classList.contains('vs-ready');
+
   function openLocal() {
+    if (!finalReady()) return;
     if (typeof window.openDeadlockDraft !== 'function') {
       alert('Модуль Deadlock не загрузился');
       return;
@@ -31,6 +35,7 @@
 
   const online = dialog.querySelector('#deadlockOnline');
   button.addEventListener('click', () => {
+    if (!finalReady()) return;
     // A local ZIP must not submit Balanced Draft IDs to the currently deployed main build.
     const web = !!window.BobrsCampaignView;
     online.hidden = !web;

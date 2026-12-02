@@ -27,6 +27,7 @@
   for(const name of ['dlCoinScreen','dlDraftScreen','dlLineupScreen','dlEndScreen'])$(name).classList.toggle('active',name===id);
   active.classList.toggle('draft-active',id==='dlDraftScreen');
   active.scrollTop=0;
+  window.BobrsAudio?.score(id==='dlLineupScreen'?'lineups':id==='dlEndScreen'?'finale':'deadlock');
  }
  function fallbackPortrait(hero){if(hero.img)return hero.img;const c=colors[hero.id%colors.length],initial=hero.name.split(' ').map(s=>s[0]).slice(0,2).join('');const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="220" height="290" viewBox="0 0 220 290"><defs><radialGradient id="a"><stop stop-color="${c}"/><stop offset="1" stop-color="#0d1019"/></radialGradient></defs><rect width="220" height="290" fill="url(#a)"/><path d="M-10 300Q10 170 65 168L78 145Q60 119 69 84Q76 48 110 48Q144 48 151 84Q160 119 142 145L155 168Q210 170 230 300" fill="#090d14" stroke="#b59b7977" stroke-width="2"/><path d="M40 250L180 250M20 270L200 270" stroke="#e4b98133" stroke-width="2"/><text x="110" y="235" text-anchor="middle" font-family="Georgia" font-size="65" fill="#f0d2a0" opacity=".88">${initial.replace(/&/g,'&amp;')}</text><path d="M15 15H205V275H15Z" stroke="#d7b47d66" fill="none" stroke-width="2"/></svg>`;return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}
  function portrait(hero){return hero.img||deadlockPortraits[hero.name]||fallbackPortrait(hero)}
@@ -55,11 +56,6 @@
  }
  $('dlNoHeroes').hidden=visible>0;
 }
- let audioCtx=null, audioMaster=null, audioEnabled=false;
- const soundToggle=$('battleSoundToggle');
- function prepareAudio(){const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return false;if(!audioCtx||audioCtx.state==='closed'){audioCtx=new Audio();audioMaster=audioCtx.createGain();audioMaster.gain.value=audioEnabled?1:0;audioMaster.connect(audioCtx.destination)}if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});return true}
- soundToggle.onclick=()=>{audioEnabled=!audioEnabled;soundToggle.setAttribute('aria-pressed',String(audioEnabled));soundToggle.textContent=audioEnabled?'ЗВУК: ВКЛ':'ЗВУК: ВЫКЛ';try{if(audioEnabled)prepareAudio();if(audioMaster)audioMaster.gain.value=audioEnabled?1:0}catch(e){}};
- function sound(f=60,d=.5){if(!audioEnabled)return;try{if(!prepareAudio())return;const ctx=audioCtx,o=ctx.createOscillator(),g=ctx.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f,ctx.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(22,f*.45),ctx.currentTime+d);g.gain.setValueAtTime(.0001,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.12,ctx.currentTime+.04);g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+d);o.connect(g).connect(audioMaster);o.start();o.stop(ctx.currentTime+d);o.onended=()=>{o.disconnect();g.disconnect()}}catch(e){}}
  let animating=false;
  const reducedImpact=matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -108,6 +104,9 @@
   }
   stage.replaceChildren(frame,card);
   stage.classList.add('draft-impact',type==='ban'?'is-ban':'is-pick');
+  const audio=window.BobrsAudio;
+  const voice=audio?.hold('pick',null,current.signal);
+  audio?.cue('dl-'+type,'pick',current.signal);
   stage.setAttribute('aria-hidden','true');
   try{
    if(reducedImpact.matches){
@@ -116,9 +115,11 @@
    }
    await wait(type==='ban'?1120:1440);
    flyToSlot(card,impactTarget(type,side));
+   audio?.cue('dl-'+type+'-land','pick',current.signal,.74);
    stage.classList.add('in-flight');
    await wait(630);
   }finally{
+   voice?.release();
    if(current===run){
     stage.className='dl-fx';
     stage.replaceChildren();
@@ -217,6 +218,7 @@
   $('dlSearch').value='';
   screen('dlCoinScreen');
   active.classList.add('active');
+  window.BobrsAudio?.prime(['dl-coin-spin','dl-coin-land','dl-coin-order','dl-pick','dl-pick-land','dl-ban','dl-ban-land','dl-assign','dl-ready','deadlock-finale']);
   fitCoin();
   document.body.style.overflow='hidden';
   refreshControls();
@@ -231,13 +233,15 @@
   fitCoin();
   $('dlFlip').disabled=true;
   $('dlCoinResult').textContent='Монета в воздухе';
-  sound(130,.5);
+  const tossSound=new AbortController();
+  window.BobrsAudio?.cue('dl-coin-spin',null,tossSound.signal);
   coinModel.classList.add('spinning',result);
   stage.classList.add('tossing');
   return new Promise(resolve=>{
    let watchdog;
    const cleanup=()=>{
     clearTimeout(watchdog);
+    tossSound.abort();
     coinModel.removeEventListener('animationend',onEnd);
     coinModel.removeEventListener('animationcancel',onEnd);
     stage.classList.remove('tossing');
@@ -247,7 +251,8 @@
     coinCleanup=null;
     flipping=false;
     showCoinResult(result);
-    sound(65,.8);
+    window.BobrsAudio?.cue('dl-coin-land',null,run.signal);
+    window.BobrsAudio?.cue('dl-coin-order',null,run.signal,.53);
     cleanup();
    };
    function onEnd(event){
@@ -320,6 +325,7 @@
    return;
   }
   lineups[side]=ids;
+  window.BobrsAudio?.cue('dl-ready',null,run.signal);
   if(lineups.every(Boolean))await present();
   else showLineups();
  }
@@ -334,7 +340,7 @@
   finalePlayed=true;
   results.present(posterData());
   screen('dlEndScreen');
-  sound(50,1);
+  window.BobrsAudio?.cue('dl-final-award',null,run.signal);
  }
  async function present(){
   if(finalizing||finalePlayed)return;

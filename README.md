@@ -19,3 +19,7 @@
 - [Исходный Game Audit Hospital Horror](docs/part-4-hospital-horror.md)
 - [Промпты для отдельных постановочных ресурсов](docs/part-4-hospital-media.md)
 - Техническая база Part 2 Balanced Draft — `095aba187f0a327868ffe179eeb3700f838efe7f`.
+
+## Dynamic Soundtrack
+
+В технической сборке кнопка «Звук» открывает пять регуляторов и полное отключение звука. Подключены события обоих этапов. Музыкальные стемы и записи эффектов находятся на этапе производства. [Спецификация и промпты](docs/part-4-audio-production.md) · [Аудит технической сборки](docs/part-4-dynamic-soundtrack.md) · [Технический ZIP](downloads/dynamic-soundtrack-technical/Bobrs-Battle-Part-4-Dynamic-Soundtrack-Technical.zip?raw=1)

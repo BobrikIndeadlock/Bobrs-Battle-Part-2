@@ -57,13 +57,20 @@
       async play(scene, signal) {
         const batch = queue.splice(0);
         if (!batch.length || signal.aborted) return;
+        const audio = window.BobrsAudio;
+        const cueId = link => 'connection-'+link.pair.id+'-'+link.mode;
+        audio?.prime(batch.map(cueId));
         const renderer = window.createConnectionRenderer(scene);
         if (!renderer) return;
         const animate = window.chronosRebirth.cinema.clock(signal);
         try {
           for (const link of batch) {
             if (signal.aborted || !renderer.prepare(link)) break;
-            await animate(link.pair.duration, (elapsed, progress) => renderer.draw(elapsed, progress));
+            const voice = audio?.hold('connection',null,signal);
+            audio?.cue(cueId(link),'connection',signal);
+            try {
+              await animate(link.pair.duration, (elapsed, progress) => renderer.draw(elapsed, progress));
+            } finally { voice?.release(); }
           }
         } finally {
           renderer.dispose();

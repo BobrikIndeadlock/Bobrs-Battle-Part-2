@@ -271,6 +271,10 @@ const summoningRitual = (() => {
       });
     };
     measure();
+    const audio = window.BobrsAudio;
+    let lastAudibleOrb = -1;
+    audio?.cue('grimoire-rise',null,signal);
+    audio?.prime(['chronos-clock','chronos-drone','bananchik-motif','bananchik-reveal','bananchik-apex']);
     const observer = new ResizeObserver(measure);
     observer.observe(scene);
     observer.observe(grid);
@@ -280,6 +284,7 @@ const summoningRitual = (() => {
       let frame = 0;
       let lastPaint = null;
       let charged = false;
+      let flashed = false;
       let revealed = false;
       let previousFrame;
       let frameCost = 16.7;
@@ -362,13 +367,26 @@ const summoningRitual = (() => {
           return;
         }
         try {
+          if (!still && time >= firstEmission && lastAudibleOrb < 9) {
+            const index = Math.min(9,Math.floor((time-firstEmission)/spacing));
+            if (index !== lastAudibleOrb) {
+              lastAudibleOrb = index;
+              audio?.cue('grimoire-orb',null,signal,.57+index*.034);
+            }
+          }
           if (!charged && !still && time >= firstEmission + 9 * spacing + flight) {
             charged = true;
+            audio?.cue('grimoire-grid',null,signal);
             layer.classList.add('summon-charged');
             onCharge();
           }
+          if (!flashed && time >= (still ? 90 : impact)) {
+            flashed = true;
+            audio?.cue('grimoire-impact',null,signal);
+          }
           if (!revealed && time >= (still ? 90 : reveal)) {
             revealed = true;
+            audio?.cue('grimoire-materialize',null,signal);
             onReveal();
           }
           if (orbs.length && time >= fadeStart + fadeDuration) removeOrbs();

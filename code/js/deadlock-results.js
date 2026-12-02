@@ -60,6 +60,7 @@
             const prior = assigned.indexOf(id);
             if (prior !== -1) assigned[prior] = null;
             assigned[slot] = id;
+            window.BobrsAudio?.cue('dl-assign');
             selection[side] = null;
             lineup(previous);
             controlsRoot.querySelector('[data-lineup-key="'+side+'-hero-'+id+'"]')?.focus({preventScroll: true});

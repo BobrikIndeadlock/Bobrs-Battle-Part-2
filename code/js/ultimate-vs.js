@@ -36,10 +36,24 @@
 
   let roster, session, phase = '', arenaWasInert;
   let exporting = false;
+  let filmMix;
+  function endFilmMix() {
+    filmMix?.release();
+    filmMix = undefined;
+  }
   const phaseIs = next => phase === next;
   function setPhase(next) {
     phase = next;
     scene.dataset.phase = next;
+    const audio = window.BobrsAudio;
+    if(next==='video-transition'||next==='captain-clash'){
+      filmMix ??= audio?.hold('film');
+      return;
+    }
+    const bed = {'hospital-return':'approach','captains-approach':'approach','video-return':'teams',
+      'team-reveal':'teams','vs-reveal':'teams','final-poster':'poster'}[next];
+    if(bed)audio?.score(bed);
+    endFilmMix();
   }
 
   function loadFilm() {
@@ -53,7 +67,10 @@
     if (!phase) setPhase('bananchik-finale');
     if (!opening.hasAttribute('src')) opening.src = openingArt;
     if (!hold.hasAttribute('src')) hold.src = finalArt;
-    if (loadVideo) loadFilm();
+    if (loadVideo) {
+      loadFilm();
+      window.BobrsAudio?.prime(['clash-approach','clash-teams','clash-card','clash-vs','poster-coda']);
+    }
   }
 
   function releaseFilm() {
@@ -68,6 +85,7 @@
     session?.abort();
     session = undefined;
     releaseFilm();
+    endFilmMix();
     cancelFlight();
     if (arenaWasInert !== undefined) {
       arena.inert = arenaWasInert;
@@ -369,7 +387,12 @@
     const step = motion.matches ? 50 : 330;
     const tail = motion.matches ? 100 : 620;
     for (const [side, team] of poster.cards.entries()) {
+      let revealed = 0;
       await clock(step * (team.length - 1) + tail, elapsed => {
+        while(revealed<team.length && elapsed>=revealed*step) {
+          window.BobrsAudio?.cue('clash-card',null,session?.signal,.48);
+          revealed++;
+        }
         team.forEach((card, index) => {
           const progress = smooth((elapsed - index * step) / tail);
           card.style.opacity = progress;
@@ -379,6 +402,7 @@
       });
     }
     setPhase('vs-reveal');
+    window.BobrsAudio?.cue('clash-vs',null,session?.signal);
     await clock(motion.matches ? 110 : 1320, (_, p) => {
       versus.style.opacity = smooth(p * 2.35);
       versus.style.transform = `scale(${blend(.82,1,smooth(p))})`;
@@ -426,6 +450,8 @@
     } else await approach(clock);
     await playFilm(signal);
     if (signal.aborted) return;
+    window.BobrsAudio?.score('teams');
+    endFilmMix();
     await expandFrame(clock, poster);
     await revealTeams(clock, poster);
     showPoster();

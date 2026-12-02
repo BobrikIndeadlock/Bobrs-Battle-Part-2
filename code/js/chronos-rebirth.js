@@ -165,6 +165,9 @@
   async function play(signal) {
     const {overlay, stage, caption, img, canvas, close} = mountScene('Перерождение Хроноса');
     const animate = clock(signal);
+    const audio = window.BobrsAudio;
+    const voice = audio?.hold('story','quiet',signal);
+    let turning = false;
     let light;
     try {
       const [art] = await Promise.all([
@@ -175,18 +178,24 @@
       light = effects(canvas,reduced.matches);
       light.draw(0,0,0,0);
       overlay.dataset.rebirthPhase = 'chronos';
+      voice?.set('chronos');
       img.src = art[0].src;
       await animate(1650,(_,f)=>stage.style.opacity = ramp(0,1,f));
       await speak(caption,'Хронос',0,animate);
       caption.replaceChildren();
 
       overlay.dataset.rebirthPhase = 'transformation';
+      voice?.set('bananchik-reveal');
       await animate(7000,ms => {
         const t = ms/1000;
         const fill = ramp(0,3.98,t)*(1-ramp(5.02,6.98,t));
         const burst = ramp(4.10,4.76,t)*(1-ramp(4.85,5.75,t));
         light.draw(t,fill,burst,0);
         if (t>=4.83 && img.src!==art[1].src) img.src = art[1].src;
+        if (t>=4.83 && !turning) {
+          turning = true;
+          audio?.cue('bananchik-apex','story',signal);
+        }
       });
 
       overlay.dataset.rebirthPhase = 'bananchik';
@@ -197,6 +206,7 @@
       await speak(caption,'Бананчик',1,animate,ms=>light.draw(8+ms/1000,0,0,.8));
       caption.replaceChildren();
       overlay.dataset.rebirthPhase = 'departure';
+      voice?.set('quiet');
       await animate(1900,(ms) => {
         const t = ms/1000;
         const glow = ramp(0,.84,t)*(1-ramp(1.05,1.9,t));
@@ -207,6 +217,7 @@
       overlay.dataset.rebirthPhase = 'return';
       await animate(1400,(_,f)=>overlay.style.setProperty('--black',String(1-ramp(0,1,f))));
     } finally {
+      voice?.release();
       light?.dispose();
       preload = null;
       close();

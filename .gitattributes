@@ -12,3 +12,6 @@
 
 # The complete offline package includes the original films and export artwork.
 downloads/deadlock-evolution/*.zip filter=lfs diff=lfs merge=lfs -text
+
+# The technical offline release preserves both original cinematic videos.
+downloads/dynamic-soundtrack-technical/*.zip filter=lfs diff=lfs merge=lfs -text

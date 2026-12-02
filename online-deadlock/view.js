@@ -38,6 +38,8 @@
    step=history.length;
    selected=null;
    lineups=next.lineups;
+   if(animate&&previous&&lineups.some((lineup,side)=>lineup&&!previous.lineups[side]))
+    window.BobrsAudio?.cue('dl-ready',null,run.signal);
    if(step<order.length){
     if(!active.classList.contains('draft-active'))screen('dlDraftScreen');
     update();

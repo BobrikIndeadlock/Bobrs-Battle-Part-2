@@ -108,6 +108,8 @@
     stopCamera();
     reduced.removeEventListener('change', motionChanged);
     document.removeEventListener('visibilitychange', visibilityChanged);
+    window.BobrsAudio?.score('hall');
+    window.BobrsAudio?.prime(['hall-air','grimoire-open','grimoire-rise','grimoire-orb','grimoire-grid','grimoire-impact','grimoire-materialize','grimoire-cards']);
     stage.dispatchEvent(new Event('intro:complete'));
     stage.remove();
     arena.inert = false;
@@ -146,6 +148,8 @@
     gate.disabled = true;
     register();
     stage.classList.add('open');
+    window.BobrsAudio?.score('gate');
+    window.BobrsAudio?.cue('gate-motion');
     const duration = parseFloat(getComputedStyle(stage).getPropertyValue('--intro-entry-time'));
     if (!reduced.matches && geometry && typeof world.animate === 'function') {
       const options = { duration, easing: 'linear', fill: 'both' };

@@ -82,6 +82,11 @@
     const resume = pauseArena(arena);
     const {overlay, stage, caption, img, canvas, close} = mountScene('Бананчик', 'judgment-scene');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const audio = window.BobrsAudio;
+    const variant = id => 'bananchik-' + window.BobrsAudioScore.judgmentVariants[id];
+    const voice = audio?.hold('story','quiet',signal);
+    if(audio)audio.prime(['bananchik-motif',...queue.map(event=>variant(event.id)),
+      'bananchik-deadlock-accent']);
     let light;
     let resumeWords;
     function visibility() {
@@ -124,6 +129,7 @@
       });
       overlay.dataset.rebirthPhase = 'bananchik';
       overlay.dataset.judgmentPhase = 'appearance';
+      if(audio && queue.length)voice?.set(variant(queue[0].id));
       light = window.createRebirthLight(canvas, reduced);
       art.alt = '';
       art.style.opacity = '0';
@@ -141,16 +147,19 @@
       while (queue.length) {
         const {id, line, coda} = queue.shift();
         overlay.dataset.judgmentEvent = id;
+        if(audio)voice?.set(variant(id));
         overlay.dataset.judgmentPhase = 'monologue';
         const final = id === 'verdict' || !!coda;
         await speak(line, final ? 3000 : 2000, final || queue.length > 0);
         if (final) {
           overlay.dataset.judgmentPhase = 'verdict';
+          if(coda)audio?.cue('bananchik-deadlock-accent','story',signal);
           await speak(coda ?? verdict, 2100, false, true);
         }
       }
 
       overlay.dataset.judgmentPhase = 'departure';
+      voice?.set('quiet');
       overlay.dataset.rebirthPhase = 'departure';
       await animate(reduced ? 460 : 1790, (ms, f) => {
         const glow = ramp(0, .43, f) * (1 - ramp(.52, 1, f));
@@ -165,6 +174,7 @@
       });
     } finally {
       // The decoded portrait is shared with the introduction. Retain the image alone.
+      voice?.release();
       document.removeEventListener('visibilitychange', visibility);
       art.remove();
       art.style.removeProperty('opacity');

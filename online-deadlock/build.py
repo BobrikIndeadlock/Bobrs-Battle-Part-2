@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ONLINE = ROOT / 'online-deadlock'
 STYLES = (
     'deadlock-altar.css', 'deadlock-finale.css', 'deadlock.css',
-    'deadlock-sound.css', 'altar-details.css', 'palette.css', 'coin.css', 'balanced-draft.css', 'hospital.css',
+    'audio-settings.css', 'altar-details.css', 'palette.css', 'coin.css', 'balanced-draft.css', 'hospital.css',
     'chronos-rebirth.css', 'bananchik-judgment.css', 'deadlock-evolution.css',
 )
 ASSETS = (
@@ -36,6 +36,10 @@ ASSETS = (
     'code/js/deadlock-lineup.js',
     'code/js/deadlock-poster.js',
     'code/js/deadlock-results.js',
+    'code/js/audio-score.js',
+    'code/js/audio-director.js',
+    'code/js/audio-settings.js',
+    'media/audio/bank.js',
 )
 
 def replace_once(source, original, replacement):
@@ -154,6 +158,8 @@ def version_online_scripts(output):
     controllers = ('code/js/balanced-draft.js', 'code/js/balance-forecast.js', 'code/js/balance-interface.js',
                    'code/js/first-draft.js', 'code/js/deadlock-draft.js', 'code/js/deadlock-lineup.js',
                    'code/js/deadlock-poster.js', 'code/js/deadlock-results.js',
+                   'code/js/audio-score.js', 'code/js/audio-director.js',
+                   'code/js/audio-settings.js', 'media/audio/bank.js',
                    'code/js/rebirth-light.js', 'code/js/chronos-rebirth.js',
                    'code/js/bananchik-judgment.js', 'code/js/character-connections.js',
                    'code/js/connections-materials.js', 'code/js/connections-geometry.js',

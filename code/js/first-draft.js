@@ -149,6 +149,7 @@ function captainUpdate(){
  captainTurn=turn%2;
  const scores=teams.map(balance.sum);
  const choosing=state==='choose'||state==='resolving';
+ if(choosing)window.BobrsAudio?.score('draft',turn);
  $('scene').dataset.draftPhase=state;
  $('scene').dataset.paletteSide=choosing?String(captainTurn):'';
  $('compare').dataset.paletteSide=String(captainTurn);
@@ -246,6 +247,8 @@ async function summon(){
  summonController=controller;
  const bookVisual=window.grimoireVisual?.begin();
  state='summoning';
+ window.BobrsAudio?.score('summons');
+ window.BobrsAudio?.cue('grimoire-open',null,controller.signal);
  $('book').disabled=true;
  available=[...baseCharacters];
  teams=[[],[]];turn=0;duoLock=[null,null];hideChronosEvent();
@@ -301,17 +304,25 @@ async function summon(){
  grid.classList.add('rebirth-turning');
  void grid.offsetWidth;
  grid.classList.remove('rebirth-veiled');
+ window.BobrsAudio?.cue('grimoire-cards',null,controller.signal);
  if(!rosterMotion.matches&&!await delay(850,controller.signal))return;
  if(summonController!==controller)return;
  summonController=null;
  grid.classList.remove('rebirth-turning');
  state='choose';
  captainUpdate();
+ window.BobrsAudio?.prime(baseCharacters.map(hero=>'pick-'+hero.id));
  refreshGrid();
  turnStatus();
 }
 
 async function playSelection(hero,side,signal){
+ const voice=window.BobrsAudio?.hold('pick',null,signal);
+ window.BobrsAudio?.cue('pick-'+hero.id,'pick',signal);
+ try{return await playSelectionVisual(hero,side,signal);}
+ finally{voice?.release();}
+}
+async function playSelectionVisual(hero,side,signal){
  if(rosterMotion.matches)return true;
  const panel=$('compare');
  const card=document.createElement('div');
@@ -417,6 +428,8 @@ function reset(){
  summonController=null;
  $('grid').classList.remove('summon-preparing','summon-materializing','rebirth-veiled','rebirth-turning');
  window.BobrsUltimateVS.reset();
+ window.BobrsAudio?.score(document.getElementById('intro-stage')?'intake':'hall',0);
+ window.BobrsAudio?.reset();
  $('compare').classList.remove('visible','arcane-cinematic','arcane-ready','arcane-flare','arcane-selectable','arcane-resolving');
  $('compareCards').replaceChildren();
  $('scene').classList.remove('arcane-choosing');

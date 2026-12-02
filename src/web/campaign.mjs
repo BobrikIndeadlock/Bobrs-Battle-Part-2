@@ -168,10 +168,14 @@ if (invite !== null) {
   }
 } else {
   const button = $('campaignCreate');
-  const update = () => { button.hidden = window.BobrsNewDraft.phase() !== 'idle'; };
+  const update = () => {
+    button.hidden = window.BobrsNewDraft.phase() !== 'idle' || !window.BobrsCaptainSelection?.ready();
+  };
   new MutationObserver(update).observe($('book'), { attributes: true, attributeFilter: ['disabled'] });
+  document.addEventListener('captains:chosen', update);
+  update();
   button.onclick = () => {
-    if (window.BobrsNewDraft.phase() !== 'idle') return;
+    if (window.BobrsNewDraft.phase() !== 'idle' || !window.BobrsCaptainSelection?.ready()) return;
     try {
       join(0, roomToken());
     } catch (error) {

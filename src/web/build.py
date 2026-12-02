@@ -14,11 +14,13 @@ STYLES = (
     'deadlock-altar.css', 'deadlock-finale.css', 'deadlock.css',
     'audio-settings.css', 'altar-details.css', 'palette.css', 'coin.css', 'balanced-draft.css', 'hospital.css',
     'chronos-rebirth.css', 'bananchik-judgment.css', 'deadlock-evolution.css',
+    'captain-selection.css',
 )
 ASSETS = (
     'media/deadlock/portraits.js',
     'media/images/altar-header.jpg',
     'code/js/balanced-draft.js',
+    'code/js/captain-selection.js',
     'media/images/deadlock-draft-background.jpg',
     'media/images/deadlock-finale-background.jpg',
     'media/cards/serezha.png',
@@ -155,7 +157,8 @@ def add_campaign(output, html):
 def version_online_scripts(output):
     # Pages caches individual files. Keep the controllers and the wire protocol in one build.
     modules = ('campaign.mjs', 'room.mjs', 'manual-link.mjs', 'rules.mjs', 'draft-data.mjs')
-    controllers = ('code/js/balanced-draft.js', 'code/js/balance-forecast.js', 'code/js/balance-interface.js',
+    controllers = ('code/js/balanced-draft.js', 'code/js/captain-selection.js',
+                   'code/js/balance-forecast.js', 'code/js/balance-interface.js',
                    'code/js/first-draft.js', 'code/js/deadlock-draft.js', 'code/js/deadlock-lineup.js',
                    'code/js/deadlock-poster.js', 'code/js/deadlock-results.js',
                    'code/js/audio-score.js', 'code/js/audio-director.js',

@@ -29,6 +29,12 @@ function launch() {
     let roster;
     try { roster = JSON.parse(teams); } catch {}
     if (!validTeams(roster)) throw new Error('Составы не получены. Откройте онлайн-режим из итогов первого драфта.');
+    const captainParam = query.get('captains');
+    if (captainParam !== null) {
+      let captains;
+      try { captains = JSON.parse(captainParam); } catch {}
+      if (!window.BobrsCaptainSelection?.apply(captains)) throw new Error('Выбор капитанов повреждён.');
+    }
     history.replaceState(null, '', location.pathname);
     return { side: 0, room: token(), teams: roster };
   }
@@ -75,10 +81,10 @@ export function openRoom({ side, room, offer, teams: initialTeams, game = legacy
   let rendering = false;
   let peerRev = -1;
 
-  const [leader, guest] = window.BobrsBalance.captains.map(captain => captain.name);
-  const role = host ? leader : guest;
+  const leader = () => window.BobrsBalance.captains[0].name;
+  const guest = () => window.BobrsBalance.captains[1].name;
   const report = message => {
-    const status = role + ' · ' + message;
+    const status = (host ? leader() : guest()) + ' · ' + message;
     if ($('roomStatus').textContent !== status) $('roomStatus').textContent = status;
     if ($('lobbyStatus')) $('lobbyStatus').textContent = message;
   };
@@ -151,7 +157,10 @@ export function openRoom({ side, room, offer, teams: initialTeams, game = legacy
   function snapshot(target) {
     // Older campaign clients expect an empty field and read the roster from draft.first.
     const rosters = game.rosterIds ? (guestAcceptsRosters ? game.rosterIds(authority) : []) : teams;
-    send(target, 'state', { teams: rosters, draft: authority });
+    send(target, 'state', {
+      teams: rosters, draft: authority,
+      captains: window.BobrsCaptainSelection?.current() ?? null,
+    });
   }
 
   function accept(sideOfSender, action) {
@@ -189,7 +198,7 @@ export function openRoom({ side, room, offer, teams: initialTeams, game = legacy
     pending = false;
     refresh();
     if (host) {
-      report(guest + ' отключился. Создайте новое приглашение.');
+      report(guest() + ' отключился. Создайте новое приглашение.');
       $('roomNewInvite').hidden = false;
     } else report(reason + ' Попросите новое приглашение.');
   }
@@ -216,7 +225,7 @@ export function openRoom({ side, room, offer, teams: initialTeams, game = legacy
         lastPacket = Date.now();
         ready = true;
         clearTimeout(connectTimer);
-        report(guest + ' подключён');
+        report(guest() + ' подключён');
         $('roomHostAnswer').hidden = true;
         $('roomInvite').open = false;
         snapshot(connection);
@@ -251,13 +260,18 @@ export function openRoom({ side, room, offer, teams: initialTeams, game = legacy
       }
       lastPacket = Date.now();
       if (message.type !== 'state' || !game.valid(message.draft) || !game.validTeams(message.teams, message.draft)) return;
+      const selection = window.BobrsCaptainSelection;
+      if (message.captains !== null && message.captains !== undefined) {
+        if (!selection?.valid(message.captains)) return;
+        selection.apply(message.captains);
+      }
       if (!game.rosterIds && teams && JSON.stringify(teams) !== JSON.stringify(message.teams)) return;
       teams = message.teams;
       link = connection;
       dialing = null;
       ready = true;
       showGame(message.draft);
-      report(leader + ' подключён');
+      report(leader() + ' подключён');
       $('roomGuestAnswer').hidden = true;
       receive(message.draft);
       if (game.waitForPeer && shown?.rev === message.draft.rev) {

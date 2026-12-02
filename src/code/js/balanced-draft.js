@@ -38,6 +38,6 @@
   }
 
   globalThis.BobrsBalance = Object.freeze({
-    captains: Object.freeze(captains), players: Object.freeze(players), target, teamSize, sum, canFinish, permits,
+    captains, players: Object.freeze(players), target, teamSize, sum, canFinish, permits,
   });
 })();

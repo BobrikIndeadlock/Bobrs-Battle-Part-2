@@ -42,7 +42,11 @@
     if (web) {
       const teams = window.BobrsNewDraft.teams().map(team => team.map(player => player.id));
       const page = new URL('deadlock.html', location.href);
-      page.hash = new URLSearchParams({ teams: JSON.stringify(teams) }).toString();
+      const captains = window.BobrsCaptainSelection?.current();
+      page.hash = new URLSearchParams({
+        teams: JSON.stringify(teams),
+        ...(captains ? { captains: JSON.stringify(captains) } : {}),
+      }).toString();
       online.href = page.href;
     }
     dialog.showModal();

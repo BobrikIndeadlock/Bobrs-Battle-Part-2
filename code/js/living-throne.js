@@ -76,13 +76,13 @@ function mote(t){for(let i=0;i<42;i++){
  const x=px*SW,y=py*SH;if((x<422&&y<635)||(x>1150&&y<620)||(x>722&&x<810&&y<270))continue;
  const a=.18+.21*(.5+.5*Math.sin(t*1.2+i));g.fillStyle=i%5===0?`rgba(172,125,255,${a})`:`rgba(255,116,58,${a})`;
  g.beginPath();g.arc(x,y,.55+hash(i*11)*1.1,0,TAU);g.fill();}}
-let elapsed=0,previous=0;function frame(now){raf=0;if(document.body.classList.contains('bobrs-pause-arena')||document.hidden||motion.matches){previous=0;return}raf=requestAnimationFrame(frame);if(previous)elapsed+=Math.min(100,now-previous);previous=now;if(now-last<27)return;last=now;
+let elapsed=0,previous=0;function frame(now){raf=0;if(document.body.classList.contains('bobrs-pause-atmosphere')||document.hidden||motion.matches){previous=0;return}raf=requestAnimationFrame(frame);if(previous)elapsed+=Math.min(100,now-previous);previous=now;if(now-last<27)return;last=now;
  if(!width||!height)return;const t=elapsed/1000;
  g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,width,height);g.translate(ox,oy);g.scale(scale,scale);
  // Effects use the ORIGINAL BACKGROUND image coordinates, not viewport percentages.
  g.globalCompositeOperation='screen';moon(t);liquid(t,false);liquid(t,true);candles(t);mote(t);
  g.globalCompositeOperation='source-over';bats(t);g.globalCompositeOperation='source-over';
 }
-function syncLiving(){if(document.body.classList.contains('bobrs-pause-arena')||document.hidden||motion.matches){if(raf)cancelAnimationFrame(raf);raf=0;previous=0}else if(!raf){previous=0;raf=requestAnimationFrame(frame)}}
+function syncLiving(){if(document.body.classList.contains('bobrs-pause-atmosphere')||document.hidden||motion.matches){if(raf)cancelAnimationFrame(raf);raf=0;previous=0}else if(!raf){previous=0;raf=requestAnimationFrame(frame)}}
 document.addEventListener('bobrs-visibility-sync',syncLiving);document.addEventListener('visibilitychange',syncLiving);motion.addEventListener?.('change',syncLiving);syncLiving();
 })();

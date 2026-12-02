@@ -16,6 +16,7 @@ body:has(#roomLobby) { margin: 0; color: #f2dec3; font-family: Georgia, serif; }
 #roomLobby h1 { color: #eac489; margin: 0; }
 #roomLobby p { max-width: 52ch; margin: 0; line-height: 1.5; }
 #roomBar {
+  box-sizing: border-box;
   position: fixed;
   inset: 0.5rem auto auto 0.5rem;
   z-index: 100020;
@@ -26,12 +27,28 @@ body:has(#roomLobby) { margin: 0; color: #f2dec3; font-family: Georgia, serif; }
   background: #1c121de8;
   color: #f2dec3;
   font: 13px/1.4 system-ui, sans-serif;
+  max-height: min(80svh, 32rem);
+  overflow: auto;
 }
 #roomBar p { margin: 0; }
+#roomBar:has(#roomHostAnswer:not([hidden])),
+#roomBar:has(#roomGuestAnswer:not([hidden])) {
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: min(30rem, calc(100vw - 1rem));
+  max-width: none;
+  max-height: calc(100svh - 1rem);
+  background: #1c121d;
+  box-shadow: 0 20px 70px #000d;
+}
 #roomBar details { margin-top: .3rem; }
 #roomBar summary { cursor: pointer; color: #efc891; }
-#roomBar label, #roomBar input { display: block; box-sizing: border-box; width: 100%; margin-block: .3rem; }
-#roomBar input, #roomBar button { font: inherit; color: inherit; border: 1px solid #a77851; border-radius: 2px; background: #160f18; padding: .35rem; }
+#roomBar label, #roomBar input, #roomBar textarea { display: block; box-sizing: border-box; width: 100%; margin-block: .3rem; }
+#roomBar input, #roomBar textarea, #roomBar button { font: inherit; color: inherit; border: 1px solid #a77851; border-radius: 2px; background: #160f18; padding: .35rem; }
+#roomBar textarea { resize: vertical; overflow-wrap: anywhere; }
+#roomHostAnswer, #roomGuestAnswer { margin-top: .5rem; border-top: 1px solid #76513f; padding-top: .5rem; }
+#roomAnswerStatus, #roomGuestStatus { margin-top: .3rem !important; color: #efc891; }
+#roomNewInvite { margin-top: .5rem; }
 #roomBar button { cursor: pointer; }
 #roomBar :focus-visible { outline: 2px solid #ffe0a5; outline-offset: 2px; }
 #dlPhase button.dl-hero.online-locked:not(.taken) { opacity: 1; }

@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-ONLINE = ROOT / 'online-deadlock'
+ONLINE = ROOT / 'web'
 STYLES = (
     'deadlock-altar.css', 'deadlock-finale.css', 'deadlock.css',
     'deadlock-sound.css', 'altar-details.css', 'palette.css', 'coin.css',
@@ -100,13 +100,14 @@ def build(output):
             files.add(url)
     files.update(str(path.relative_to(ROOT)) for path in (ROOT / 'media/draft').glob('*.webp'))
     files.update('online-deadlock/' + file for file in (
-        'room.css', 'room.mjs', 'rules.mjs', 'peerjs.min.js', 'PEERJS-LICENSE.txt',
+        'room.css', 'room.mjs', 'rules.mjs', 'manual-link.mjs',
     ))
     output.mkdir(parents=True, exist_ok=False)
     for file in sorted(files):
         target = output / file
         target.parent.mkdir(parents=True, exist_ok=True)
-        link_or_copy(ROOT / file, target)
+        source = ONLINE / file.removeprefix('online-deadlock/') if file.startswith('online-deadlock/') else ROOT / file
+        link_or_copy(source, target)
     (output / 'deadlock.html').write_text(template, encoding='utf-8')
     (output / 'code/js/deadlock-draft.js').write_text(controller, encoding='utf-8')
     data = 'export const order = ' + order + ';\nexport const heroNames = ' + heroes + ';\n'
@@ -134,7 +135,6 @@ def add_campaign(output, html):
     </aside>
     <link rel="stylesheet" href="online-deadlock/room.css">
     <link rel="stylesheet" href="online-deadlock/campaign.css">
-    <script src="online-deadlock/peerjs.min.js"></script>
     <script type="module" src="online-deadlock/campaign.mjs"></script>
     </body>""")
     (output / 'index.html').write_text(html, encoding='utf-8')
@@ -166,7 +166,7 @@ def add_campaign(output, html):
 
 def version_online_scripts(output):
     # Pages caches individual files. Keep the controllers and the wire protocol in one build.
-    modules = ('campaign.mjs', 'room.mjs', 'rules.mjs', 'draft-data.mjs')
+    modules = ('campaign.mjs', 'room.mjs', 'manual-link.mjs', 'rules.mjs', 'draft-data.mjs')
     controllers = ('code/js/first-draft.js', 'code/js/deadlock-draft.js')
     scripts = tuple(f'online-deadlock/{name}' for name in modules) + controllers
     digest = hashlib.sha256()

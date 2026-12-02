@@ -1,11 +1,9 @@
 import { players } from './draft-data.mjs';
 import { applyAction, moveAt, newDraft, permits, validDraft, validTeams } from './rules.mjs';
+import { createGuestLink, createHostLink } from './manual-link.mjs';
 
 const $ = id => document.getElementById(id);
 const version = 1;
-const maxJoinAttempts = 3;
-const maxSignalRetries = 2;
-const signalTimeout = 12000;
 const idPattern = /^[a-f0-9]{32}$/;
 const token = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), byte =>
   byte.toString(16).padStart(2, '0')).join('');
@@ -21,7 +19,7 @@ const legacyGame = {
 
 function launch() {
   if (!location.hash) return null;
-  if (location.hash.length > 1024) throw new Error('Ссылка комнаты повреждена.');
+  if (location.hash.length > 100500) throw new Error('Ссылка комнаты повреждена.');
   const query = new URLSearchParams(location.hash.slice(1));
   const teams = query.get('teams');
   const room = query.get('room');
@@ -32,7 +30,7 @@ function launch() {
     history.replaceState(null, '', location.pathname);
     return { side: 0, room: token(), teams: roster };
   }
-  if (teams === null && idPattern.test(room ?? '')) return { side: 1, room };
+  if (teams === null && idPattern.test(room ?? '')) return { side: 1, room, offer: query.get('offer') };
   throw new Error('Ссылка комнаты повреждена.');
 }
 
@@ -49,16 +47,13 @@ function seatKey(room) {
   return key;
 }
 
-export function openRoom({ side, room, teams: initialTeams, game = legacyGame, invitationKey = 'room' }) {
+export function openRoom({ side, room, offer, teams: initialTeams, game = legacyGame, invitationKey = 'room' }) {
   const { view } = game;
-  const peerId = (invitationKey === 'campaign' ? 'bobrs-campaign-' : 'bobrs-deadlock-') + room;
-  if (typeof window.Peer !== 'function' || typeof RTCPeerConnection !== 'function') {
-    throw new Error('Этот браузер не предоставил PeerJS или WebRTC. Откройте ссылку в браузере с WebRTC.');
+  if (typeof RTCPeerConnection !== 'function') {
+    throw new Error('Этот браузер не поддерживает WebRTC. Откройте ссылку в современном браузере.');
   }
 
   const host = side === 0;
-  // Supplying both IDs lets PeerJS open its WebSocket without fetching /peerjs/id.
-  const peer = new window.Peer(host ? peerId : 'bobrs-guest-' + token());
   const myKey = host ? null : seatKey(room);
   let guestKey = null;
   let guestAcceptsRosters = false;
@@ -66,15 +61,10 @@ export function openRoom({ side, room, teams: initialTeams, game = legacyGame, i
   let authority = host ? game.initial() : null;
   let link = null;
   let dialing = null;
-  let retryTimer = 0;
-  let joinAttempts = 0;
-  let signalTimer = 0;
-  let signalDeadline = 0;
-  let signalRetries = 0;
-  let signalStopped = false;
+  let session = null;
+  let connectTimer = 0;
   let lastPacket = 0;
   let blocked = false;
-  let stopped = false;
   let opened = false;
   let ready = false;
   let pending = false;
@@ -187,21 +177,6 @@ export function openRoom({ side, room, teams: initialTeams, game = legacyGame, i
     else if (!send(link, 'action', { action })) lost(link);
   }
 
-  function retry(reason) {
-    if (host || blocked || stopped || signalStopped) return;
-    if (joinAttempts >= maxJoinAttempts) {
-      report(reason + ' Подключение остановлено после трёх попыток. Проверьте вкладку ведущего и обновите страницу.');
-      return;
-    }
-    if (retryTimer) return;
-    report(reason + ' Переподключаемся…');
-    retryTimer = setTimeout(() => {
-      retryTimer = 0;
-      if (peer.disconnected) restoreSignal();
-      else if (!connected() && !dialing && peer.open) dial();
-    }, 2000);
-  }
-
   function lost(connection, reason = 'Связь с ведущим прервана.') {
     if (link !== connection && dialing !== connection) return;
     if (link === connection) link = null;
@@ -210,12 +185,10 @@ export function openRoom({ side, room, teams: initialTeams, game = legacyGame, i
     peerRev = -1;
     pending = false;
     refresh();
-    if (signalStopped) {
-      report('Связь с комнатой прервана. PeerJS недоступен. Обновите страницу для новой попытки.');
-      return;
-    }
-    if (host) report('Артемон отключился. Ожидаем переподключения.');
-    else retry(reason);
+    if (host) {
+      report('Артемон отключился. Создайте новое приглашение.');
+      $('roomNewInvite').hidden = false;
+    } else report(reason + ' Попросите новое приглашение.');
   }
 
   function reject(connection) {
@@ -224,9 +197,6 @@ export function openRoom({ side, room, teams: initialTeams, game = legacyGame, i
   }
 
   function registerGuest(connection) {
-    const expiry = setTimeout(() => {
-      if (link !== connection) connection.close();
-    }, 12000);
     connection.on('data', message => {
       if (message?.v !== version) return;
       if (message.type === 'hello') {
@@ -240,10 +210,12 @@ export function openRoom({ side, room, teams: initialTeams, game = legacyGame, i
         link = connection;
         peerRev = -1;
         if (previous && previous !== connection) previous.close();
-        clearTimeout(expiry);
         lastPacket = Date.now();
         ready = true;
+        clearTimeout(connectTimer);
         report('Артемон подключён');
+        $('roomHostAnswer').hidden = true;
+        $('roomInvite').open = false;
         snapshot(connection);
         refresh();
         return;
@@ -256,31 +228,19 @@ export function openRoom({ side, room, teams: initialTeams, game = legacyGame, i
       }
       if (message.type === 'action') accept(1, message.action);
     });
-    connection.on('close', () => { clearTimeout(expiry); lost(connection); });
+    connection.on('close', () => lost(connection));
     connection.on('error', () => { lost(connection); connection.close(); });
   }
 
-  function dial() {
-    if (stopped || blocked || signalStopped || dialing || connected() || joinAttempts >= maxJoinAttempts) return;
-    joinAttempts++;
-    report(latest ? 'Восстанавливаем комнату…' : 'Устанавливаем связь с ведущим…');
-    const connection = peer.connect(peerId, { reliable: true, serialization: 'json' });
-    if (!connection) {
-      retry('Сигнализация недоступна.');
-      return;
-    }
+  function dial(connection) {
+    if (blocked || dialing || connected()) return;
+    report(latest ? 'Восстанавливаем комнату…' : 'Ожидаем подтверждения Макарыча…');
     dialing = connection;
-    const expiry = setTimeout(() => {
-      if (dialing !== connection) return;
-      lost(connection, 'Канал WebRTC не открылся.');
-      connection.close();
-    }, 16000);
     connection.on('open', () => send(connection, 'hello', { key: myKey, rosters: Boolean(game.rosterIds) }));
     connection.on('data', message => {
       if (message?.v !== version || (link !== connection && dialing !== connection)) return;
       if (message.type === 'occupied') {
         blocked = true;
-        clearTimeout(expiry);
         lost(connection);
         connection.close();
         report('Место Артемона занято. Для восстановления откройте ссылку в прежнем браузере.');
@@ -290,99 +250,72 @@ export function openRoom({ side, room, teams: initialTeams, game = legacyGame, i
       if (message.type !== 'state' || !game.valid(message.draft) || !game.validTeams(message.teams, message.draft)) return;
       if (!game.rosterIds && teams && JSON.stringify(teams) !== JSON.stringify(message.teams)) return;
       teams = message.teams;
-      clearTimeout(expiry);
-      clearTimeout(retryTimer);
-      retryTimer = 0;
       link = connection;
       dialing = null;
       ready = true;
-      joinAttempts = 0;
       showGame(message.draft);
       report('Макарыч подключён');
+      $('roomGuestAnswer').hidden = true;
       receive(message.draft);
       if (game.waitForPeer && shown?.rev === message.draft.rev) {
         send(link, 'shown', { rev: shown.rev });
       }
     });
-    connection.on('close', () => { clearTimeout(expiry); lost(connection); });
+    connection.on('close', () => lost(connection));
     connection.on('error', () => { lost(connection); connection.close(); });
   }
 
-  function stopSignal(reason) {
-    if (stopped || signalStopped) return;
-    signalStopped = true;
-    clearTimeout(signalTimer);
-    clearTimeout(signalDeadline);
-    clearTimeout(retryTimer);
-    report(connected() ? reason + ' Текущий канал игры остаётся открыт.' :
-      reason + ' Автоподключение остановлено. Обновите страницу для новой попытки.');
+  async function startHost() {
+    clearTimeout(connectTimer);
+    session?.close();
+    session = null;
+    link = null;
+    ready = false;
+    pending = false;
+    peerRev = -1;
+    guestKey = null;
+    refresh();
+    $('roomNewInvite').hidden = true;
+    $('roomInvite').hidden = true;
+    $('roomHostAnswer').hidden = true;
+    $('roomAnswerInput').value = '';
+    $('roomAnswerStatus').textContent = '';
+    $('roomApplyAnswer').disabled = false;
+    report('Готовим приглашение…');
+    try {
+      const current = await createHostLink(room);
+      session = current;
+      registerGuest(current.connection);
+      const invitation = new URL(location.href);
+      invitation.hash = new URLSearchParams({ [invitationKey]: room, offer: current.offer }).toString();
+      $('inviteUrl').value = invitation.href;
+      $('roomInvite').hidden = false;
+      $('roomInvite').open = true;
+      $('roomHostAnswer').hidden = false;
+      report('Отправьте приглашение Артемону и вставьте его код ответа.');
+    } catch (error) {
+      report(error.message);
+      $('roomNewInvite').hidden = false;
+    }
   }
 
-  function watchSignal() {
-    clearTimeout(signalDeadline);
-    signalDeadline = setTimeout(() => {
-      if (!peer.open) {
-        stopSignal('PeerJS не подтвердил подключение за 12 секунд.');
-        if (!peer.destroyed && !peer.disconnected) peer.disconnect();
-      }
-    }, signalTimeout);
-  }
-
-  function restoreSignal() {
-    if (stopped || signalStopped || signalTimer || peer.destroyed) return;
-    clearTimeout(signalDeadline);
-    if (signalRetries >= maxSignalRetries) {
-      stopSignal('Связь с сервером PeerJS не восстановилась.');
+  async function startGuest() {
+    $('roomBar').hidden = false;
+    if (!offer) {
+      report('В ссылке нет предложения WebRTC. Попросите новое приглашение.');
       return;
     }
-    signalTimer = setTimeout(() => {
-      signalTimer = 0;
-      if (peer.disconnected && !peer.destroyed) {
-        signalRetries++;
-        try {
-          watchSignal();
-          peer.reconnect();
-        } catch {
-          stopSignal('Не удалось повторно открыть WebSocket PeerJS.');
-        }
-      }
-    }, 1800 * (signalRetries + 1));
+    report('Готовим код ответа…');
+    try {
+      session = await createGuestLink(room, offer);
+      dial(session.connection);
+      $('roomAnswerCode').value = session.answer;
+      $('roomGuestAnswer').hidden = false;
+      report('Отправьте код ответа Макарычу.');
+    } catch (error) {
+      report(error.message);
+    }
   }
-
-  peer.on('open', () => {
-    clearTimeout(signalDeadline);
-    if (signalStopped) return;
-    signalRetries = 0;
-    if (host) {
-      if (!connected()) report(guestKey ? 'Ожидаем переподключения Артемона' : 'Отправьте приглашение Артемону');
-    } else dial();
-  });
-  peer.on('connection', connection => {
-    if (host) registerGuest(connection);
-    else connection.close();
-  });
-  peer.on('disconnected', () => {
-    if (stopped || signalStopped) return;
-    if (!connected()) report('Связь с PeerJS прервана. Восстанавливаем подключение…');
-    restoreSignal();
-  });
-  peer.on('close', () => stopSignal('Соединение PeerJS закрыто.'));
-  peer.on('error', error => {
-    if (error.type === 'peer-unavailable' && !host) {
-      if (dialing) {
-        const candidate = dialing;
-        lost(candidate, 'Ведущий комнаты пока недоступен.');
-        candidate.close();
-      } else if (!connected()) retry('Ведущий комнаты пока недоступен.');
-      return;
-    }
-    if (error.type === 'network' || error.type === 'webrtc') return;
-    if (['socket-error', 'socket-closed'].includes(error.type)) {
-      stopSignal('WebSocket PeerJS не открылся (' + error.type + ').');
-    } else if (['server-error', 'invalid-id', 'invalid-key', 'unavailable-id', 'browser-incompatible'].includes(error.type)) {
-      stopSignal('Сервер PeerJS отклонил соединение (' + error.type + ').');
-    }
-  });
 
   const heartbeat = setInterval(() => {
     if (!connected()) return;
@@ -394,37 +327,57 @@ export function openRoom({ side, room, teams: initialTeams, game = legacyGame, i
   }, 5000);
   window.addEventListener('pagehide', event => {
     if (event.persisted) return;
-    stopped = true;
     clearInterval(heartbeat);
-    clearTimeout(retryTimer);
-    clearTimeout(signalTimer);
-    clearTimeout(signalDeadline);
-    peer.destroy();
+    clearTimeout(connectTimer);
+    session?.close();
   });
 
-  watchSignal();
+  $('roomNewInvite').onclick = () => { if (host) void startHost(); };
+  $('roomApplyAnswer').onclick = async () => {
+    if (!host || !session) return;
+    try {
+      await session.acceptAnswer($('roomAnswerInput').value.trim());
+      $('roomApplyAnswer').disabled = true;
+      $('roomAnswerStatus').textContent = 'Код принят. Устанавливаем связь…';
+      clearTimeout(connectTimer);
+      connectTimer = setTimeout(() => {
+        if (connected()) return;
+        session?.close();
+        report('Прямое соединение не установилось. Возможно, сеть требует TURN. Создайте новое приглашение.');
+        $('roomNewInvite').hidden = false;
+      }, 25000);
+    } catch (error) {
+      $('roomAnswerStatus').textContent = error.message;
+    }
+  };
+  $('roomCopyAnswer').onclick = async () => {
+    const input = $('roomAnswerCode');
+    try {
+      await navigator.clipboard.writeText(input.value);
+      $('roomGuestStatus').textContent = 'Код скопирован.';
+    } catch {
+      input.focus();
+      input.select();
+      $('roomGuestStatus').textContent = 'Скопируйте выделенный код.';
+    }
+  };
+  $('copyInvite').onclick = async () => {
+    const input = $('inviteUrl');
+    try {
+      await navigator.clipboard.writeText(input.value);
+      $('copyStatus').textContent = 'Ссылка скопирована.';
+      $('roomInvite').open = false;
+    } catch {
+      input.focus();
+      input.select();
+      $('copyStatus').textContent = 'Скопируйте выделенную ссылку.';
+    }
+  };
   if (host) {
     showGame(authority);
     receive(authority);
-    report('Подключаемся к PeerJS…');
-    const invitation = new URL(location.href);
-    invitation.hash = new URLSearchParams({ [invitationKey]: room }).toString();
-    const input = $('inviteUrl');
-    input.value = invitation.href;
-    $('roomInvite').hidden = false;
-    $('roomInvite').open = true;
-    $('copyInvite').onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(input.value);
-        $('copyStatus').textContent = 'Ссылка скопирована.';
-        $('roomInvite').open = false;
-      } catch {
-        input.focus();
-        input.select();
-        $('copyStatus').textContent = 'Скопируйте выделенную ссылку.';
-      }
-    };
-  } else report('Подключаемся к PeerJS…');
+    void startHost();
+  } else void startGuest();
 }
 
 try {

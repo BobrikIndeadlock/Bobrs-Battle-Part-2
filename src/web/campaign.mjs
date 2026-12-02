@@ -145,8 +145,8 @@ function campaignGame() {
   };
 }
 
-function join(side, room) {
-  openRoom({ side, room, game: campaignGame(), invitationKey: 'campaign' });
+function join(side, room, offer) {
+  openRoom({ side, room, offer, game: campaignGame(), invitationKey: 'campaign' });
 }
 
 const invite = new URLSearchParams(location.hash.slice(1)).get('campaign');
@@ -156,7 +156,7 @@ if (invite !== null) {
   try {
     if (!roomPattern.test(invite)) throw new Error('Ссылка комнаты повреждена.');
     $('book').inert = true;
-    join(1, invite);
+    join(1, invite, new URLSearchParams(location.hash.slice(1)).get('offer'));
   } catch (error) {
     $('roomStatus').textContent = error.message;
   }

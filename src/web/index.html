@@ -25,10 +25,22 @@
       <button type="button" id="copyInvite">Копировать</button>
       <p id="copyStatus" role="status"></p>
     </details>
+    <div id="roomHostAnswer" hidden>
+      <label for="roomAnswerInput">Вставьте код ответа Артемона</label>
+      <textarea id="roomAnswerInput" rows="3" spellcheck="false" autocomplete="off"></textarea>
+      <button type="button" id="roomApplyAnswer">Подключить капитана</button>
+      <p id="roomAnswerStatus" role="status"></p>
+    </div>
+    <div id="roomGuestAnswer" hidden>
+      <label for="roomAnswerCode">Отправьте этот код Макарычу</label>
+      <textarea id="roomAnswerCode" rows="3" readonly spellcheck="false"></textarea>
+      <button type="button" id="roomCopyAnswer">Копировать код</button>
+      <p id="roomGuestStatus" role="status"></p>
+    </div>
+    <button type="button" id="roomNewInvite" hidden>Создать новое приглашение</button>
   </aside>
   <!-- DEADLOCK_VIEW -->
   <script src="media/deadlock/portraits.js"></script>
-  <script src="online-deadlock/peerjs.min.js"></script>
   <script src="code/js/deadlock-draft.js"></script>
   <script src="code/js/deadlock-atmosphere.js"></script>
   <script type="module" src="online-deadlock/room.mjs"></script>

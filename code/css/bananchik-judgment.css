@@ -1,0 +1,48 @@
+#rebirth.judgment-scene .rebirth-plate {
+  top: 1.5svh;
+}
+.judgment-scene .rebirth-dialog {
+  bottom: max(4svh, env(safe-area-inset-bottom) + 10px);
+  font-size: clamp(16px, 2.15svh, 29px);
+  line-height: 1.48;
+}
+.judgment-scene .rebirth-captions {
+  width: min(100%, 66ch);
+  min-height: 5.9em;
+  margin-inline: auto;
+  color: #eee5ce;
+}
+.judgment-scene .rebirth-captions.judgment-verdict {
+  width: min(100%, 20ch);
+  min-height: 2.55em;
+  font: 700 clamp(28px, 5.6svh, 88px)/1.07 Georgia, serif;
+  letter-spacing: .062em;
+  color: #e8bb73;
+  text-shadow: 0 2px 6px #000, 0 0 .36em #ae692748;
+}
+.judgment-verdict .chronos-word {
+  transition-duration: 660ms;
+}
+
+@media (orientation: portrait) {
+  #rebirth.judgment-scene .rebirth-plate { top: 7svh; }
+  .judgment-scene .rebirth-dialog {
+    bottom: max(9svh, env(safe-area-inset-bottom) + 10px);
+    font-size: clamp(16px, 2.15svh, 20px);
+  }
+  .judgment-scene .rebirth-captions { min-height: 9em; }
+  .judgment-scene .rebirth-captions.judgment-verdict { min-height: 3.65em; }
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  #rebirth.judgment-scene .rebirth-plate {
+    top: 0;
+    width: min(100vw, 130svh);
+  }
+  .judgment-scene .rebirth-dialog {
+    bottom: max(3svh, env(safe-area-inset-bottom) + 4px);
+    font-size: clamp(14px, 4svh, 18px);
+    line-height: 1.37;
+  }
+  .judgment-scene .rebirth-captions { min-height: 4.3em; }
+}

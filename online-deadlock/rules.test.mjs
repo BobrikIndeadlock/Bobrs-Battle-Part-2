@@ -5,12 +5,14 @@ import test from 'node:test';
 
 const site = pathToFileURL(resolve(process.env.DEADLOCK_SITE || '_site') + '/');
 const { order, players } = await import(new URL('online-deadlock/draft-data.mjs', site));
-const { applyAction, matchCampaignRosters, moveAt, newDraft, validDraft, validTeams } =
+const { applyAction, matchCampaignRosters, moveAt, newDraft, settleDeadlock, validDraft, validTeams } =
   await import(new URL('online-deadlock/rules.mjs', site));
 
 test('only two complete teams of original IDs are transferable', () => {
   const ids = players.map(player => player.id);
   assert.equal(validTeams([ids.slice(0, 5), ids.slice(5)]), true);
+  const expensiveFirst = [...players].sort((a, b) => b.cost - a.cost).map(card => card.id);
+  assert.equal(validTeams([expensiveFirst.slice(0, 5), expensiveFirst.slice(5)]), false);
   assert.equal(validTeams([ids.slice(0, 5), ids.slice(0, 5)]), false);
   assert.equal(validTeams([['https://elsewhere.example/card'], ids.slice(5)]), false);
 });
@@ -58,3 +60,33 @@ for (const coin of ['heads', 'tails']) {
     assert.deepEqual(applyAction(draft, 0, {kind: 'reset', rev: draft.rev}, toss), newDraft(draft.rev + 1));
   });
 }
+
+test('seat-owned assignments require complete bijections and settle the finale once', () => {
+  const toss = () => 'heads';
+  let draft = newDraft();
+  const act = (side, kind, hero, rev = draft.rev) => applyAction(draft, side, {kind, hero, rev}, toss);
+  assert.equal(act(0, 'lineup', [1,2,3,4,5,6]), null);
+  draft = act(0, 'flip');
+  draft = act(0, 'start');
+  for (let i=0; i<order.length; i++) draft = act(moveAt(draft, i).side, 'move', i);
+  const picks = [0,1].map(side => draft.moves.filter((id,index) => {
+    const move = moveAt(draft,index);
+    return move.side === side && move.type === 'pick';
+  }));
+  assert.equal(act(0, 'lineup', picks[1]), null);
+  assert.equal(act(1, 'lineup', picks[1].slice(0,5)), null);
+  assert.equal(act(1, 'lineup', [...picks[1].slice(0,5), picks[1][0]]), null);
+  assert.equal(act(1, 'lineup', picks[1], draft.rev-1), null);
+  draft = act(0, 'lineup', picks[0].slice().reverse());
+  assert.equal(validDraft(draft), true);
+  assert.equal(act(0, 'lineup', picks[0]), null);
+  assert.equal(settleDeadlock(draft), null);
+  draft = act(1, 'lineup', picks[1]);
+  assert.equal(act(0, 'reset'), null);
+  const final = settleDeadlock(draft);
+  assert.equal(validDraft(final), true);
+  assert.deepEqual(final.lineups, [picks[0].slice().reverse(), picks[1]]);
+  assert.equal(settleDeadlock(final), null);
+  assert.equal(validDraft({...final,lineups:[null,final.lineups[1]]}), false);
+  assert.deepEqual(applyAction(final, 0, {kind:'reset',rev:final.rev}, toss), newDraft(final.rev+1));
+});

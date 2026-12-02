@@ -15,6 +15,8 @@
   let doorProjection;
   let interiorApproach;
   let watchdog = 0;
+  let deadline = 0;
+  let remaining = null;
   let keyboard = false;
   arena.inert = true;
 
@@ -43,7 +45,7 @@
       const distance = distanceAt(offset);
       // Project the flat forecourt and the hinged leaves from the same eye position.
       // Keeping the forecourt flat avoids rerasterizing it inside the door's 3D context.
-      const depth = perspective * (1 - .935 * distance);
+      const depth = perspective * (1 - .795 * distance);
       if (plane === world) return { offset, transform: `scale(${perspective / depth})` };
       if (plane === doors) return { offset, perspective: `${depth}px` };
 
@@ -106,14 +108,30 @@
     stopCamera();
     reduced.removeEventListener('change', motionChanged);
     document.removeEventListener('visibilitychange', visibilityChanged);
+    window.BobrsAudio?.score('hall');
+    window.BobrsAudio?.prime(['hall-air','grimoire-open','grimoire-rise','grimoire-orb','grimoire-grid','grimoire-impact','grimoire-materialize','grimoire-cards']);
     stage.dispatchEvent(new Event('intro:complete'));
     stage.remove();
     arena.inert = false;
     if (keyboard) document.getElementById('book')?.focus({ preventScroll: true });
   }
 
+  function armWatchdog(ms) {
+    deadline = performance.now() + ms;
+    watchdog = setTimeout(finish,ms);
+  }
+
   function visibilityChanged() {
-    if (document.hidden && stage.classList.contains('open')) finish();
+    if (!stage.classList.contains('open')) return;
+    if (document.hidden && remaining === null) {
+      remaining = Math.max(0,deadline-performance.now());
+      clearTimeout(watchdog);
+      for (const animation of [approach,doorProjection,interiorApproach]) animation?.pause();
+    } else if (!document.hidden && remaining !== null) {
+      for (const animation of [approach,doorProjection,interiorApproach]) animation?.play();
+      armWatchdog(remaining);
+      remaining = null;
+    }
   }
 
   function motionChanged(event) {
@@ -130,6 +148,8 @@
     gate.disabled = true;
     register();
     stage.classList.add('open');
+    window.BobrsAudio?.score('gate');
+    window.BobrsAudio?.cue('gate-motion');
     const duration = parseFloat(getComputedStyle(stage).getPropertyValue('--intro-entry-time'));
     if (!reduced.matches && geometry && typeof world.animate === 'function') {
       const options = { duration, easing: 'linear', fill: 'both' };
@@ -138,6 +158,7 @@
       interiorApproach = interior.animate(cameraFrames(interior), options);
     }
     stage.dispatchEvent(new CustomEvent('intro:open', { detail: { cameraPosition } }));
-    watchdog = setTimeout(finish, duration + 350);
+    armWatchdog(duration + 350);
+    if (document.hidden) visibilityChanged();
   }, { once: true });
 })();

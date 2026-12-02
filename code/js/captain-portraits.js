@@ -1,1 +1,5 @@
-document.getElementById('portrait0').src="media/cards/makarych.png";document.getElementById('portrait1').src="media/cards/artemon.png";
+for (const [side, captain] of BobrsBalance.captains.entries()) {
+  const portrait = document.getElementById('portrait' + side);
+  portrait.src = captain.image;
+  portrait.alt = 'Карточка капитана «' + captain.name + '»';
+}

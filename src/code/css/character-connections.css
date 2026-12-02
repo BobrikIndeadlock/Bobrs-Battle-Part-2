@@ -1,0 +1,7 @@
+/* Registered to the floor and rosters, below the captain and card stacks. */
+#scene .connections-layer {
+  position: absolute;
+  z-index: 2;
+  display: block;
+  pointer-events: none;
+}

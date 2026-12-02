@@ -33,7 +33,7 @@ jobs:
           lfs: true
       - uses: actions/configure-pages@v5
       - run: python3 src/web/build.py _site
-      - run: node --test src/web/rules.test.mjs
+      - run: node --test tests/*.test.cjs src/web/manual-link.test.mjs src/web/rules.test.mjs
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site

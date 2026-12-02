@@ -12,20 +12,34 @@ ROOT = Path(__file__).resolve().parent.parent
 ONLINE = ROOT / 'web'
 STYLES = (
     'deadlock-altar.css', 'deadlock-finale.css', 'deadlock.css',
-    'deadlock-sound.css', 'altar-details.css', 'palette.css', 'coin.css',
+    'audio-settings.css', 'altar-details.css', 'palette.css', 'coin.css', 'balanced-draft.css', 'hospital.css',
+    'chronos-rebirth.css', 'bananchik-judgment.css', 'deadlock-evolution.css',
 )
 ASSETS = (
     'media/deadlock/portraits.js',
     'media/images/altar-header.jpg',
-    'media/images/coin-artemon.jpg',
-    'media/images/coin-makarych.jpg',
+    'code/js/balanced-draft.js',
     'media/images/deadlock-draft-background.jpg',
     'media/images/deadlock-finale-background.jpg',
-    'media/cards/makarych.png',
-    'media/cards/artemon.png',
+    'media/cards/serezha.png',
+    'media/cards/danechek.png',
     'media/throne/fog-haze.webp',
     'media/throne/fog-floor.webp',
-    'code/js/deadlock-atmosphere.js',
+    'code/js/hospital.js',
+    'media/deadlock/coin-heads.webp',
+    'media/deadlock/coin-tails.webp',
+    'media/chronos/bananchik.png',
+    'code/js/chronos-secret.js',
+    'code/js/chronos-rebirth.js',
+    'code/js/rebirth-light.js',
+    'code/js/bananchik-judgment.js',
+    'code/js/deadlock-lineup.js',
+    'code/js/deadlock-poster.js',
+    'code/js/deadlock-results.js',
+    'code/js/audio-score.js',
+    'code/js/audio-director.js',
+    'code/js/audio-settings.js',
+    'media/audio/bank.js',
 )
 
 def replace_once(source, original, replacement):
@@ -44,9 +58,11 @@ def build(output):
     begin = original_html.index('<div aria-label="Вторая фаза: драфт героев Deadlock" id="dlPhase">')
     end = original_html.index('<script src="media/deadlock/portraits.js">', begin)
     markup = original_html[begin:end]
-    for index, captain in enumerate(('makarych', 'artemon')):
+    balance = (ROOT / 'code/js/balanced-draft.js').read_text(encoding='utf-8')
+    captains = json.loads(re.search(r'const captains = (\[[^\n]+\]);', balance)[1])
+    for index, captain in enumerate(captains):
         markup = replace_once(markup, f'id="dlCap{index}"/>',
-                              f'id="dlCap{index}" src="media/cards/{captain}.png" alt="{("Макарыч", "Артемон")[index]}">')
+                              f'id="dlCap{index}" src="{captain["image"]}" alt="{captain["name"]}">')
     template = (ONLINE / 'index.html').read_text(encoding='utf-8')
     styles = {f'code/css/{style}' for style in STYLES}
     links = '\n  '.join(f'<link rel="stylesheet" href="code/css/{style}">' for style in STYLES)
@@ -56,40 +72,14 @@ def build(output):
     controller = (ROOT / 'code/js/deadlock-draft.js').read_text(encoding='utf-8')
     order, heroes = [re.search(r'const ' + name + r'=(\[[^\n]+\]);', controller)[1]
                      for name in ('order', 'names')]
-    local_draft = (ROOT / 'code/js/first-draft.js').read_text(encoding='utf-8')
-    players = json.loads(re.search(r'const baseCharacters=(\[[^\n]+\]);', local_draft)[1])
+    players = json.loads(re.search(r'const players = (\[[^\n]+\]);', balance)[1])
     if len(players) != 10 or any(
-        not re.fullmatch(r'preset-\d+', p['id']) or not re.fullmatch(r'media/cards/[a-z]+\.png', p['image'])
+        not re.fullmatch(r'preset-\d+', p['id']) or
+        not re.fullmatch(r'media/cards/(?:[a-z]+\.png|IMG_\d+\.jpeg)', p['image'])
         for p in players
     ):
         raise ValueError('The offline roster must contain ten approved cards')
 
-    controller = replace_once(controller, 'if(animating||history.some(x=>x.id===h.id))return;',
-                              "if(!onlineAllowed('move')||history.some(x=>x.id===h.id))return;")
-    controller = replace_once(controller, "const className='dl-hero'+",
-                              "const className='dl-hero'+(roomTeams&&!onlineAllowed('move')?' online-locked':'')+")
-    controller = replace_once(controller, 'const disabled=animating||!!usedBy;',
-                              "const disabled=!onlineAllowed('move')||!!usedBy;")
-    controller = replace_once(controller, "$('dlConfirm').disabled=animating||selected===null",
-                              "$('dlConfirm').disabled=!onlineAllowed('move')||selected===null")
-    start = controller.index(" $('dlFlip').onclick=()=>{")
-    coin_logic = controller.index(" const coin=coinModel,animationName=", start)
-    controller = controller[:start] + ''' function playCoin(result) {
- if(flipping||coinResult!==null)return Promise.resolve();
- flipping=true;
- coinResult=result;
- const heads=result==='heads';place1=heads?1:0;
- return new Promise(resolve=>{
-''' + controller[coin_logic:]
-    old_coin_finish = """coin.className='dl-coin '+coinResult;flipping=false;$('dlCoinResult').textContent=heads?'ОРЁЛ! АРТЕМОН — МЕСТО 1':'РЕШКА! МАКАРЫЧ — МЕСТО 1';$('dlFlip').style.display='none';$('dlEnter').style.display='';sound(65,.8)"""
-    controller = replace_once(controller, old_coin_finish, 'flipping=false;showCoinResult();sound(65,.8);resolve()')
-    controller = replace_once(controller, " };\n $('dlEnter').onclick=", " });\n }\n $('dlEnter').onclick=")
-    controller = replace_once(controller, " $('dlEnter').onclick=()=>{if(flipping", """ $('dlFlip').onclick=()=>{
- if(flipping||coinResult!==null)return;
- const random=new Uint32Array(1);if(window.crypto?.getRandomValues)crypto.getRandomValues(random);else random[0]=Math.floor(Math.random()*4294967296);
- return playCoin((random[0]&1)===0?'heads':'tails');
- };
- $('dlEnter').onclick=()=>{if(flipping""")
     close = controller.rindex('})();')
     controller = controller[:close] + (ONLINE / 'view.js').read_text(encoding='utf-8') + controller[close:]
 
@@ -122,6 +112,10 @@ def add_campaign(output, html):
     if hashlib.sha256(movie.read_bytes()).hexdigest() != 'cb0a1ae1d17038c13444bf216a4c684fadc7807687533df5f7cf7c07a8a9930f':
         raise ValueError('The original final film must be hydrated by Git LFS')
 
+    clash = ROOT / 'media/video/part-4-captain-clash.mp4'
+    if hashlib.sha256(clash.read_bytes()).hexdigest() != '6ccf885384b2da36a59df327153b85ec5077bcf90de25ac9823b5c32a2fe032b':
+        raise ValueError('Hydrate the original Captain Clash film with Git LFS.')
+
     bar = re.search(r'<aside id="roomBar"[^>]*>.*?</aside>', (ONLINE / 'index.html').read_text(), re.S)[0]
     html = replace_once(html, '<head>', """<head><meta name="referrer" content="no-referrer">
     <script>if (new URLSearchParams(location.hash.slice(1)).has('teams') ||
@@ -140,15 +134,8 @@ def add_campaign(output, html):
     (output / 'index.html').write_text(html, encoding='utf-8')
 
     first = (ROOT / 'code/js/first-draft.js').read_text(encoding='utf-8')
-    first = replace_once(first, 'const randomInt=max=>{', 'const randomInt=max=>{if(actionRandom)return actionRandom()%max;')
-    first = first.replace('onclick=()=>tapCard(', "onclick=()=>campaignDispatch('reveal',")
-    first = first.replace('onclick=()=>choose(', "onclick=()=>campaignDispatch('choose',")
-    first = replace_once(first, 'function tapCard(id){', 'async function tapCard(id){')
-    first = replace_once(first, 'showCompare([c],true);return;', 'return showCompare([c],true);')
-    first = replace_once(first, 'showCompare([...selectedPair],false,380);', 'return showCompare([...selectedPair],false,380);')
-    first = replace_once(first, 'function showFinish(){', 'function showFinish(replayMovie=true){')
-    first = replace_once(first, " movie.className='active';\n playMovie();",
-                        " if(replayMovie){movie.className='active';playMovie()}else{closeMovie();finish.classList.add('visible');skipVsIntro()}")
+    first = replace_once(first, 'const submitPlayerCard = id=>pickCard(id);',
+                        "const submitPlayerCard = id=>campaignDispatch('choose',id);")
     first = replace_once(first, "$('book').onclick=summon;$('restart').onclick=reset;",
                         "$('book').onclick=()=>campaignDispatch('summon');$('restart').onclick=()=>campaignDispatch('restart');")
     close = first.rindex('})();')
@@ -156,7 +143,8 @@ def add_campaign(output, html):
     (output / 'code/js/first-draft.js').write_text(first, encoding='utf-8')
     for area in ('code', 'media'):
         for source in (ROOT / area).rglob('*'):
-            if source.is_file():
+            # HTTP canvases can read the original same-origin artwork directly.
+            if source.is_file() and source.name != 'poster-assets.js':
                 target = output / source.relative_to(ROOT)
                 if not target.exists():
                     target.parent.mkdir(parents=True, exist_ok=True)
@@ -167,7 +155,15 @@ def add_campaign(output, html):
 def version_online_scripts(output):
     # Pages caches individual files. Keep the controllers and the wire protocol in one build.
     modules = ('campaign.mjs', 'room.mjs', 'manual-link.mjs', 'rules.mjs', 'draft-data.mjs')
-    controllers = ('code/js/first-draft.js', 'code/js/deadlock-draft.js')
+    controllers = ('code/js/balanced-draft.js', 'code/js/balance-forecast.js', 'code/js/balance-interface.js',
+                   'code/js/first-draft.js', 'code/js/deadlock-draft.js', 'code/js/deadlock-lineup.js',
+                   'code/js/deadlock-poster.js', 'code/js/deadlock-results.js',
+                   'code/js/audio-score.js', 'code/js/audio-director.js',
+                   'code/js/audio-settings.js', 'media/audio/bank.js',
+                   'code/js/rebirth-light.js', 'code/js/chronos-rebirth.js',
+                   'code/js/bananchik-judgment.js', 'code/js/character-connections.js',
+                   'code/js/connections-materials.js', 'code/js/connections-geometry.js',
+                   'code/js/connections-renderer.js', 'code/js/ultimate-vs.js')
     scripts = tuple(f'online-deadlock/{name}' for name in modules) + controllers
     digest = hashlib.sha256()
     for file in scripts:

@@ -1,0 +1,57 @@
+.ward-audio-button,.ward-audio-panel button {
+  color: #e4e6d7;
+  background: linear-gradient(172deg,#354237,#222d25);
+  border: 1px solid #929f86;
+  border-radius: 0;
+  font: 700 14px Ward,sans-serif;
+  min-height: 44px;
+  padding: .35rem .85rem;
+  cursor: pointer;
+}
+.ward-audio-button {
+  position: fixed;
+  z-index: 2147483647;
+  inset: auto auto max(.65rem,env(safe-area-inset-bottom)) max(.65rem,env(safe-area-inset-left));
+}
+.ward-audio-button.is-muted { color: #b6bdad; border-color: #696f64; }
+.ward-audio-panel {
+  width: min(390px,calc(100vw - 20px));
+  border: 1px solid #94a08b;
+  border-top: 3px double #b2bea2;
+  box-sizing: border-box;
+  color: #e3e7d8;
+  background: linear-gradient(165deg,#303e35,#1a251e);
+  padding: clamp(.85rem,3vw,1.4rem);
+  box-shadow: 0 .45rem 1.6rem #0a110c98;
+  font: 400 14px/1.35 Ward,sans-serif;
+}
+.ward-audio-panel::backdrop { background: #101b14ab; }
+.ward-audio-panel header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: .7rem;
+  padding-bottom: .45rem;
+  border-bottom: 1px solid #6c796d;
+}
+.ward-audio-panel h2 { margin: 0; font: 400 1.45rem Georgia,serif; }
+.ward-audio-panel label {
+  display: grid;
+  grid-template-columns: minmax(112px,1fr) minmax(60px,1fr) 4ch;
+  gap: .55rem;
+  align-items: center;
+  min-height: 43px;
+  border-bottom: 1px solid #59665980;
+}
+.ward-audio-panel output { text-align: right; font-variant-numeric: tabular-nums; }
+.ward-audio-panel input { accent-color: #b7c8a7; min-width: 0; }
+.ward-audio-panel .ward-audio-mute {
+  grid-template-columns: auto 1fr;
+  border: 0;
+  margin-top: .5rem;
+}
+.ward-audio-panel :is(button,input):focus-visible,.ward-audio-button:focus-visible {
+  outline: 2px solid #dfe7c9;
+  outline-offset: 3px;
+}
+html.rebirth-lock .ward-audio-button { visibility: hidden; }

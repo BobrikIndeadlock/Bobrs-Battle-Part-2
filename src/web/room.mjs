@@ -1,5 +1,5 @@
 import { players } from './draft-data.mjs';
-import { applyAction, moveAt, newDraft, permits, validDraft, validTeams } from './rules.mjs';
+import { applyAction, moveAt, newDraft, permits, settleDeadlock, validDraft, validTeams } from './rules.mjs';
 import { createGuestLink, createHostLink } from './manual-link.mjs';
 
 const $ = id => document.getElementById(id);
@@ -15,6 +15,8 @@ const legacyGame = {
   validTeams,
   permits,
   apply: applyAction,
+  settle: settleDeadlock,
+  waitForPeer: true,
 };
 
 function launch() {
@@ -73,7 +75,8 @@ export function openRoom({ side, room, offer, teams: initialTeams, game = legacy
   let rendering = false;
   let peerRev = -1;
 
-  const role = host ? 'Макарыч' : 'Артемон';
+  const [leader, guest] = window.BobrsBalance.captains.map(captain => captain.name);
+  const role = host ? leader : guest;
   const report = message => {
     const status = role + ' · ' + message;
     if ($('roomStatus').textContent !== status) $('roomStatus').textContent = status;
@@ -142,7 +145,7 @@ export function openRoom({ side, room, offer, teams: initialTeams, game = legacy
     opened = true;
     if ($('roomLobby')) $('roomLobby').hidden = true;
     $('roomBar').hidden = false;
-    view.open(rostersFor(draft), submit, allowed);
+    view.open(rostersFor(draft), submit, allowed, side);
   }
 
   function snapshot(target) {
@@ -186,7 +189,7 @@ export function openRoom({ side, room, offer, teams: initialTeams, game = legacy
     pending = false;
     refresh();
     if (host) {
-      report('Артемон отключился. Создайте новое приглашение.');
+      report(guest + ' отключился. Создайте новое приглашение.');
       $('roomNewInvite').hidden = false;
     } else report(reason + ' Попросите новое приглашение.');
   }
@@ -213,7 +216,7 @@ export function openRoom({ side, room, offer, teams: initialTeams, game = legacy
         lastPacket = Date.now();
         ready = true;
         clearTimeout(connectTimer);
-        report('Артемон подключён');
+        report(guest + ' подключён');
         $('roomHostAnswer').hidden = true;
         $('roomInvite').open = false;
         snapshot(connection);
@@ -234,7 +237,7 @@ export function openRoom({ side, room, offer, teams: initialTeams, game = legacy
 
   function dial(connection) {
     if (blocked || dialing || connected()) return;
-    report(latest ? 'Восстанавливаем комнату…' : 'Ожидаем подтверждения Макарыча…');
+    report(latest ? 'Восстанавливаем комнату…' : 'Ожидаем подтверждения ведущего…');
     dialing = connection;
     connection.on('open', () => send(connection, 'hello', { key: myKey, rosters: Boolean(game.rosterIds) }));
     connection.on('data', message => {
@@ -243,7 +246,7 @@ export function openRoom({ side, room, offer, teams: initialTeams, game = legacy
         blocked = true;
         lost(connection);
         connection.close();
-        report('Место Артемона занято. Для восстановления откройте ссылку в прежнем браузере.');
+        report('Место второго капитана занято. Для восстановления откройте ссылку в прежнем браузере.');
         return;
       }
       lastPacket = Date.now();
@@ -254,7 +257,7 @@ export function openRoom({ side, room, offer, teams: initialTeams, game = legacy
       dialing = null;
       ready = true;
       showGame(message.draft);
-      report('Макарыч подключён');
+      report(leader + ' подключён');
       $('roomGuestAnswer').hidden = true;
       receive(message.draft);
       if (game.waitForPeer && shown?.rev === message.draft.rev) {
@@ -292,7 +295,7 @@ export function openRoom({ side, room, offer, teams: initialTeams, game = legacy
       $('roomInvite').hidden = false;
       $('roomInvite').open = true;
       $('roomHostAnswer').hidden = false;
-      report('Отправьте приглашение Артемону и вставьте его код ответа.');
+      report('Отправьте приглашение второму капитану и вставьте код ответа.');
     } catch (error) {
       report(error.message);
       $('roomNewInvite').hidden = false;
@@ -311,7 +314,7 @@ export function openRoom({ side, room, offer, teams: initialTeams, game = legacy
       dial(session.connection);
       $('roomAnswerCode').value = session.answer;
       $('roomGuestAnswer').hidden = false;
-      report('Отправьте код ответа Макарычу.');
+      report('Отправьте код ответа ведущему.');
     } catch (error) {
       report(error.message);
     }

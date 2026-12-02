@@ -1,0 +1,429 @@
+/* The observation ward is the common backdrop for the console, lineup and poster. */
+.hospital #dlPhase {
+  --ink: #e3e3d3;
+  --steel: #778477;
+  --console: #222b26;
+  --light-left: #c3cb90;
+  --light-right: #dfb581;
+  background: linear-gradient(180deg,#131e16c9,#0d181071 42%,#0b1510df),var(--observation) center / cover fixed !important;
+  color: var(--ink);
+  overscroll-behavior: contain;
+}
+.hospital #dlPhase .dl-wrap { width: min(96%,1880px); max-width: none; }
+.hospital #dlPhase .dl-head { padding: .4rem 0 1.1rem; text-align: center; }
+.hospital #dlPhase .dl-head .hospital-mark { margin-inline: auto; }
+.hospital #dlPhase .dl-head h1 { font-size: clamp(14px,1.02vw,20px); font-weight: 400; }
+#dlPhase:has(#dlEndScreen.active) .dl-head { display: none; }
+#dlPhase [data-palette-side="0"] { --ward-alloy: var(--light-left); }
+#dlPhase [data-palette-side="1"] { --ward-alloy: var(--light-right); }
+#dlPhase .dl-btn { min-height: 44px; }
+#dlPhase :is(button,input):focus-visible {
+  outline: 2px solid #e4d7a8;
+  outline-offset: 3px;
+}
+#dlPhase[inert] *, #dlPhase[inert] *::before, #dlPhase[inert] *::after,
+#dlPhase.page-concealed *, #dlPhase.page-concealed *::before, #dlPhase.page-concealed *::after {
+  animation-play-state: paused !important;
+}
+.hospital #dlPhase #dlDraftScreen .dl-layout {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(168px,1fr) minmax(0,4fr) minmax(168px,1fr);
+  gap: clamp(.6rem,1.5vw,1.8rem);
+}
+.hospital #dlPhase #dlDraftScreen .dl-team {
+  position: relative;
+  padding: .6rem .5rem .85rem;
+  background: linear-gradient(#1b251e21,#16211cea 48%);
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+}
+.hospital #dlPhase .dl-team .dl-captain-stage {
+  box-sizing: border-box;
+  width: min(100%,230px);
+  height: auto;
+  aspect-ratio: 4 / 5;
+  margin: 0 auto;
+  padding: 14% 12% 9%;
+  border-radius: 47% 47% 1px 1px / 24% 24% 1px 1px;
+  border: 1px solid #91968a80;
+  background:
+    linear-gradient(110deg,#5c6759 0%,#202b24 5%,#1a251e 9%,#121a16 14%,#101812 86%,#424b40 94%,#6b7366 100%);
+  box-shadow: inset 0 1.2em 1.65em #050d09,0 .28rem .32rem #09130c;
+  position: relative;
+}
+.hospital #dlPhase #dlDraftScreen .dl-captain-stage::before {
+  display: block;
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  z-index: 1;
+  background: radial-gradient(ellipse at 50% 12%,color-mix(in srgb,var(--ward-alloy),transparent 28%),transparent 61%);
+  opacity: .14;
+  transition: opacity .65s ease;
+  pointer-events: none;
+}
+.hospital #dlPhase #dlDraftScreen .dl-team.current .dl-captain-stage::before { opacity: .49; }
+.hospital #dlPhase #dlDraftScreen .dl-team .dl-captain {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: contain;
+  border: none;
+  filter: brightness(.89) saturate(.87);
+  transition: filter .65s ease;
+}
+.hospital #dlPhase #dlDraftScreen .dl-team.current .dl-captain { filter: brightness(1.02) saturate(.95); }
+.hospital #dlPhase .dl-team h2 { color: var(--ward-alloy); font-family: Georgia,serif; font-size: clamp(1.1rem,1.45vw,1.75rem); margin: .55rem 0 .28rem; }
+.hospital #dlPhase .dl-team h3 { font-size: .73rem; letter-spacing: .04em; }
+#dlPhase .dl-place { line-height: 1.4; }
+.hospital #dlPhase #dlDraftScreen .dl-turn {
+  border-radius: 0;
+  background: linear-gradient(165deg,#323d33,#1f2821);
+  border: 1px solid #68756a;
+  border-left: 3px solid var(--ward-alloy);
+  padding: .62rem .9rem;
+  text-shadow: none;
+}
+.hospital #dlPhase #dlDraftScreen #dlTurnText { color: var(--ward-alloy); }
+#dlPhase .dl-tools { margin-top: .5rem; border-top: 1px solid #85927b5c; padding-top: .65rem; }
+#dlPhase .dl-search { min-height: 44px; font-size: 15px; }
+.hospital #dlPhase #dlDraftScreen .dl-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(clamp(83px,9vw,142px),1fr));
+  gap: .63rem;
+  max-height: none;
+  overflow: visible;
+}
+.hospital #dlPhase #dlDraftScreen .dl-hero {
+  position: relative;
+  display: grid;
+  align-content: end;
+  min-height: 0;
+  min-width: 0;
+  gap: .28rem;
+  padding: 4px 4px .3rem;
+  border-radius: 0;
+  background: linear-gradient(180deg,#344237,#1b281f);
+  border: 1px solid #768473;
+  box-shadow: 0 1px 3px #0f1911a8;
+  text-shadow: none;
+  filter: none;
+  opacity: 1;
+}
+.hospital #dlPhase #dlDraftScreen .dl-hero img {
+  width: 100%;
+  max-width: none;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 1 / 1.07;
+  object-fit: contain;
+  filter: none;
+  background: #142019;
+  border: 0;
+}
+.hospital #dlPhase #dlDraftScreen .dl-hero span {
+  font-size: clamp(.65rem,.86vw,.92rem);
+  line-height: 1.15;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.hospital #dlPhase #dlDraftScreen .dl-hero:hover:not(:disabled) {
+  transform: none;
+  background: #414e3e;
+  border-color: var(--ward-alloy);
+  box-shadow: inset 0 -2px var(--ward-alloy);
+}
+.hospital #dlPhase #dlDraftScreen .dl-hero.taken { opacity: .82; }
+.hospital #dlPhase #dlDraftScreen .dl-hero.taken img { filter: grayscale(.50) brightness(.77); }
+.hospital #dlPhase #dlDraftScreen .dl-hero.ban { border-bottom-color: #b98571; }
+.hospital #dlPhase #dlDraftScreen .dl-hero.pick { border-bottom-color: #a7b57b; }
+#dlPhase .dl-hero.taken::after { font-size: 10px; text-shadow: none; background: #18251f; color: #e5dfc7; }
+#dlPhase .dl-confirm { position: sticky; bottom: 0; z-index: 5; margin-top: .9rem; background: #202b23; border: 1px solid #748471; }
+#dlPhase #dlNoHeroes { background: #202b23; padding: 1em; }
+#dlPhase .dl-order-item { min-width: 0; }
+#dlPhase .dl-order-item[aria-current] { outline: 1px solid var(--ward-alloy); outline-offset: -3px; }
+
+.hospital #dlPhase .dl-coin-stage {
+  position: relative;
+  width: min(96%,840px);
+  min-height: min(79dvh,780px);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  filter: none;
+}
+#dlPhase .dl-coin-stage h2 {
+  margin: .35rem 0 0;
+  font: normal clamp(1.4rem,3vw,2.7rem)/1.07 Georgia,serif !important;
+}
+#dlPhase .dl-coin-legend { margin: 0 0 1.2rem; color: #d3d5c7; }
+#dlPhase .dl-coin-table {
+  pointer-events: none;
+  position: absolute;
+  inset: 34% 0 15%;
+  background: radial-gradient(ellipse at 50% 80%,#78836b59,transparent 58%);
+}
+.hospital #dlPhase .dl-coin { --coin-size: clamp(149px,min(53vw,38dvh),358px); margin: 0; }
+.hospital #dlPhase .dl-face {
+  border: 0;
+  background: #374138;
+  box-shadow: none;
+}
+.hospital #dlPhase .dl-face img {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: none;
+}
+.hospital #dlPhase .dl-coin-edge {
+  background: linear-gradient(#cbc3a1 0%,#686c55 15%,#2d3932 24%,#a7a48a 50%,#485248 70%,#1e2b26 84%,#aba58c);
+}
+.hospital #dlPhase .dl-coin-edge:nth-child(2n) {
+  background: linear-gradient(#a6ad91,#454c3f 24%,#7d826a 52%,#434b42 73%,#8d9277);
+}
+#dlPhase #dlCoinResult { font: 700 clamp(1.02rem,1.65vw,1.35rem)/1.4 Ward,sans-serif; min-height: 2em; }
+#dlPhase .dl-coin.spinning { animation-duration: 3.12s; animation-timing-function: linear; }
+#dlPhase .dl-coin.spinning.heads { animation-name: dlEvolutionHeads; }
+#dlPhase .dl-coin.spinning.tails { animation-name: dlEvolutionTails; }
+@keyframes dlEvolutionHeads {
+  0% { transform: translateY(0) rotateX(0) rotateY(0); }
+  9% { transform: translateY(8px) rotateX(15deg) rotateY(35deg); }
+  30% { transform: translateY(-18%) rotateX(66deg) rotateY(410deg) rotateZ(9deg); }
+  54% { transform: translateY(-28%) rotateX(-51deg) rotateY(890deg) rotateZ(-14deg); }
+  77% { transform: translateY(-10%) rotateX(18deg) rotateY(1330deg) rotateZ(5deg); }
+  88% { transform: translateY(5px) rotateX(-10deg) rotateY(1448deg); }
+  94% { transform: translateY(-5px) rotateX(5deg) rotateY(1434deg); }
+  100% { transform: translateY(0) rotateX(0) rotateY(1440deg); }
+}
+@keyframes dlEvolutionTails {
+  0% { transform: translateY(0) rotateX(0) rotateY(0); }
+  9% { transform: translateY(8px) rotateX(15deg) rotateY(35deg); }
+  30% { transform: translateY(-18%) rotateX(66deg) rotateY(510deg) rotateZ(9deg); }
+  54% { transform: translateY(-28%) rotateX(-51deg) rotateY(1000deg) rotateZ(-14deg); }
+  77% { transform: translateY(-10%) rotateX(18deg) rotateY(1490deg) rotateZ(5deg); }
+  88% { transform: translateY(5px) rotateX(-10deg) rotateY(1628deg); }
+  94% { transform: translateY(-5px) rotateX(5deg) rotateY(1614deg); }
+  100% { transform: translateY(0) rotateX(0) rotateY(1620deg); }
+}
+
+.hospital #dlPhase .draft-impact::before { background: #09120dc9; }
+.hospital #dlPhase .draft-impact.is-ban::before { background: #091215df; }
+#dlPhase .dl-impact-light {
+  position: absolute;
+  inset: 12% 20%;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center,color-mix(in srgb,var(--ward-alloy) 36%,transparent),transparent 62%);
+  animation: dlImpactLight 1.85s both;
+}
+#dlPhase .is-ban .dl-impact-light { background: radial-gradient(ellipse at center,#a5c1cf43,transparent 57%); }
+#dlPhase .dl-impact-stamp {
+  position: absolute;
+  inset: auto 5% 21% 5%;
+  padding: .48em 0;
+  transform: rotate(-8deg);
+  border: 3px double #cda394;
+  color: #f0c6b6;
+  background: #472f29ed;
+  font: 700 clamp(.85rem,2.6vw,1.42rem)/1.15 Ward,sans-serif;
+  letter-spacing: .08em;
+  text-align: center;
+  animation: dlMedicalStamp .58s .32s both;
+}
+@keyframes dlImpactLight { from { opacity: 0; } 38% { opacity: 1; } to { opacity: .2; } }
+@keyframes dlMedicalStamp { from { opacity: 0; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0); } }
+
+#dlPhase #dlLineupScreen > h2 { text-align: center; font: 400 clamp(1.35rem,2.5vw,2.15rem)/1.1 Georgia,serif; }
+#dlLineups, #dlPhase .dl-final-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  max-width: 1580px;
+  gap: clamp(.9rem,3vw,3rem);
+  margin: 1rem auto;
+}
+.dl-lineup-team {
+  padding: clamp(.75rem,2vw,1.5rem);
+  border: 1px solid #768475;
+  background: #19231eea;
+  border-top: 2px solid var(--ward-alloy);
+}
+.dl-lineup-team h3 { margin: 0; color: var(--ward-alloy); font: 700 clamp(1.35rem,2.4vw,2rem)/1.1 Georgia,serif; }
+.dl-lineup-state { margin: .45rem 0 .9rem; color: #d5dacb; }
+.dl-lineup-team .dl-btn { margin-top: 1em; }
+.dl-lineup-heroes {
+  display: grid;
+  grid-template-columns: repeat(6,minmax(0,1fr));
+  gap: .36rem;
+  margin-bottom: .85rem;
+}
+.dl-lineup-person, .dl-lineup-hero {
+  color: var(--ink);
+  font: inherit;
+  border: 1px solid #69766b;
+  border-radius: 0;
+  background: #242f28;
+  cursor: pointer;
+}
+.dl-lineup-hero { position: relative; display: grid; width: 100%; padding: 3px; align-content: start; text-align: center; line-height: 1.15; font-size: .76rem; }
+.dl-lineup-hero[aria-pressed="true"] { border-color: var(--ward-alloy); box-shadow: inset 0 -3px var(--ward-alloy); background: #3b4738; }
+.dl-lineup-hero.is-assigned::before {
+  content: "";
+  position: absolute;
+  inset: 4px 4px auto;
+  height: 2px;
+  background: var(--ward-alloy);
+}
+.dl-lineup-heroes img { width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
+.dl-lineup-heroes span { overflow-wrap: anywhere; }
+.dl-lineup-person {
+  display: grid;
+  grid-template-columns: 38px minmax(0,1fr) 38px;
+  align-items: center;
+  gap: .4rem;
+  text-align: left;
+  min-height: 53px;
+  padding: .23rem .45rem;
+  width: 100%;
+}
+.dl-lineup-person:not(:disabled) { border-color: var(--ward-alloy); }
+.dl-lineup-person img { width: 100%; height: 43px; object-fit: contain; }
+.dl-lineup-people { display: grid; grid-template-columns: 1fr 1fr; gap: .33rem; }
+.dl-pair-names { display: grid; gap: .12em; align-content: center; }
+.dl-pair-names > span { font-size: .86em; color: var(--ward-alloy); }
+.dl-lineup-team button:disabled { cursor: default; }
+#dlPhase .dl-final { background: none; border: 0; box-shadow: none; padding: .75rem 0 1.5rem; }
+#dlPhase .dl-final-grid { position: relative; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; }
+.dl-result-vs { grid-column: 2; grid-row: 1; font: 700 clamp(2.2rem,4.7vw,5.1rem)/1 Georgia,serif; color: #d7d4be; text-shadow: 0 3px 15px #101c13; }
+.dl-result-team {
+  grid-column: 1;
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: .48rem;
+}
+.dl-result-team[data-palette-side="1"] { grid-column: 3; }
+.dl-result-title { grid-column: 1/-1; border-bottom: 1px solid var(--ward-alloy); padding-bottom: .55rem; }
+.dl-result-title h3 { font: 700 clamp(1.25rem,2.35vw,2.5rem)/1 Georgia,serif; margin: .35em 0; color: var(--ward-alloy); }
+.dl-result-title p { margin: 0; color: #d5d9c9; }
+.dl-result-pair {
+  display: grid;
+  grid-template-columns: 56% 44%;
+  margin: 0;
+  padding: .38rem;
+  min-width: 0;
+  background: #151f1bea;
+  border: 1px solid #798b765c;
+  text-align: center;
+}
+.dl-result-pair.captain-pair { border-top: 2px solid var(--ward-alloy); }
+.dl-result-pair img { width: 100%; height: clamp(75px,11vw,205px); object-fit: contain; }
+.dl-result-pair .dl-pair-names { grid-column: 1/-1; padding-block: .35rem .15rem; overflow-wrap: anywhere; }
+.dl-result-bans { grid-column: 1/-1; display: flex; justify-content: center; align-items: center; gap: 1em; }
+.dl-result-bans img { width: 40px; height: 46px; object-fit: contain; }
+#dlExportState { min-height: 1.3em; }
+
+@media (max-width: 840px) {
+  .hospital #dlPhase #dlDraftScreen .dl-layout {
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  }
+  .hospital #dlPhase #dlDraftScreen .dl-team { grid-row: 1; display: grid; grid-template-columns: 46px minmax(0,1fr); gap: .22rem .5rem; padding: .3rem; }
+  .hospital #dlPhase .dl-team .dl-captain-stage { width: 43px; grid-row: span 3; }
+  .hospital #dlPhase .dl-team h2,.hospital #dlPhase .dl-team .dl-place { margin: 0; }
+  .hospital #dlPhase .dl-team h3 { margin: 0; grid-column: 1/-1; }
+  .hospital #dlPhase .dl-team .dl-player-roster,.hospital #dlPhase .dl-team [id^="dlPicks"],.hospital #dlPhase .dl-team .dl-bans { grid-column: 1/-1; }
+  .hospital #dlPhase #dlDraftScreen .dl-center { grid-column: 1/-1; grid-row: 2; }
+  #dlPhase #dlOrder { display: grid; grid-template-columns: repeat(9,1fr); }
+  #dlPhase #dlOrder > div { width: auto; padding: .1rem; font-size: .57rem; }
+  #dlLineups { grid-template-columns: 1fr; }
+  .dl-lineup-people { grid-template-columns: 1fr; }
+  .dl-result-vs { grid-column: 1 / -1; grid-row: 2; }
+  #dlPhase .dl-final-grid { grid-template-columns: 1fr; }
+  .dl-result-team { grid-column: 1; grid-row: 1; }
+  .dl-result-team[data-palette-side="1"] { grid-column: 1; grid-row: 3; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #dlPhase .dl-coin.spinning { animation-duration: .15s; }
+  #dlPhase :is(.dl-captain,.dl-captain-stage)::before,#dlPhase .dl-captain { transition: none; }
+}
+
+.hospital #dlPhase #dlEndScreen .dl-final { width: min(97%,1840px); max-width: none; padding-top: 2rem; }
+#dlPhase .dl-final-grid { max-width: 1780px; }
+.dl-result-pair img { height: clamp(75px,12vw,246px); }
+#dlEndScreen.active .dl-result-team { animation: dlResultEnter .65s ease-out both; }
+#dlEndScreen.active .dl-result-team[data-palette-side="1"] { animation-delay: .13s; }
+@keyframes dlResultEnter { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  #dlEndScreen.active .dl-result-team { animation: none; }
+}
+
+#dlPhase .dl-coin-table::after {
+  content: "";
+  position: absolute;
+  inset: auto 30% 20%;
+  height: 14%;
+  background: radial-gradient(ellipse,#09100bd9,transparent 70%);
+  transform-origin: center;
+}
+#dlPhase #dlCoinScreen.tossing .dl-coin-table::after { animation: dlCoinContact 3.12s linear both; }
+@keyframes dlCoinContact {
+  0%,100% { opacity: .76; transform: scale(1); }
+  46% { opacity: .18; transform: scale(.77); }
+  88% { opacity: .9; transform: scale(1.05); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #dlPhase #dlCoinScreen.tossing .dl-coin-table::after { animation: none; }
+}
+
+#dlPhase .dl-lineup-person:disabled, #dlPhase .dl-lineup-hero:disabled { opacity: 1; }
+.dl-result-vs { justify-self: center; }
+@media (max-width: 620px) {
+  .hospital #dlPhase #dlDraftScreen .dl-team .dl-player-roster {
+    display: grid;
+    grid-template-columns: repeat(5,minmax(0,1fr));
+    gap: 2px;
+  }
+  #dlPhase .dl-player-roster figure { margin: 0; min-width: 0; }
+  #dlPhase .dl-player-roster img { width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: contain; }
+  #dlPhase .dl-player-roster figcaption { overflow-wrap: anywhere; font-size: 9px; }
+  #dlPhase .dl-team :is(.dl-slot.empty, h3:has(+ [id^="dlPicks"]), h3:has(+ .dl-bans)) { display: none; }
+  #dlPhase .dl-team [id^="dlPicks"]:not(:has(.dl-slot:not(.empty))) { display: none; }
+  .dl-lineup-heroes { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .dl-lineup-heroes img { height: 66px; aspect-ratio: auto; }
+}
+
+/* Composite the fog only around the portrait. The dimming veil is the sole
+   animated layer spanning the viewport. */
+#dlPhase .draft-impact { background: none; isolation: auto; }
+#dlPhase .draft-impact::after {
+  inset: 36% auto auto max(7vw,calc(50% - 435px));
+  width: min(86vw,870px);
+  height: 49%;
+  background-position: center;
+  background-size: contain;
+}
+.hospital #dlPhase .draft-impact.is-ban .draft-impact-card img {
+  animation: none;
+  filter: saturate(.66);
+}
+#dlPhase .draft-impact.is-ban .draft-impact-card::after {
+  content: "";
+  position: absolute;
+  inset: 9px 9px auto;
+  aspect-ratio: 1;
+  background: #10191c52;
+  pointer-events: none;
+  animation: dlBanishShadow 1.18s ease-out both;
+}
+#dlPhase .dl-impact-stamp { z-index: 1; }
+@keyframes dlBanishShadow { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  #dlPhase .draft-impact.is-ban .draft-impact-card::after { animation: none; }
+}

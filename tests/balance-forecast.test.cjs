@@ -1,7 +1,7 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-require('../code/js/balanced-draft.js');
-const {createCache, format} = require('../code/js/balance-forecast.js');
+require('../src/code/js/balanced-draft.js');
+const {createCache, format} = require('../src/code/js/balance-forecast.js');
 
 const rules = globalThis.BobrsBalance;
 const {players} = rules;

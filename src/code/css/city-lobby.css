@@ -1,0 +1,496 @@
+.hospital.city-lobby {
+  --city-ink: #0c1517;
+  --city-green: #8fe6bd;
+  --city-ivory: #eee8d8;
+  background: var(--city-ink) url("../../media/city-lobby/lobby-captains.png") calc(50% - 20px) center / cover fixed no-repeat;
+  isolation: isolate;
+}
+
+.hospital #intro-stage.city-intro {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(180deg, #0b11181a 5%, #080c1699 53%, #05080db8 100%),
+    url("../../media/city-lobby/title-city.png") center / cover no-repeat;
+  opacity: 1;
+  transition: opacity 2.9s cubic-bezier(.42,0,.35,1);
+}
+.hospital #intro-stage.city-intro.open {
+  animation: none !important;
+  opacity: 0;
+  pointer-events: none;
+}
+.city-intro-content {
+  position: relative;
+  z-index: 1;
+  width: min(94vw, 1500px);
+  min-height: 66vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: clamp(12px, 2.4vh, 30px);
+  text-align: center;
+}
+.city-intro-emblem {
+  width: clamp(110px, 18vw, 215px);
+  aspect-ratio: 1;
+  flex: none;
+  background: url("../../media/city-lobby/start-emblem.png") center / contain no-repeat;
+  filter: drop-shadow(0 7px 16px #050a12b3);
+}
+.hospital .city-intro-title {
+  margin: 0;
+  color: #e7e5d9;
+  font: 900 clamp(3.2rem, 9.2vw, 10.5rem)/.87 Georgia, 'Times New Roman', serif;
+  letter-spacing: -.095em;
+  text-wrap: nowrap;
+  text-shadow: 2px 3px 0 #8eada2, 0 7px 18px #050a12db;
+  transform: scaleX(1.04);
+}
+.city-intro #intro-gate {
+  position: relative;
+  inset: auto;
+  z-index: 2;
+  width: auto;
+  min-width: 260px;
+  height: auto;
+  min-height: 48px;
+  clip-path: none;
+  padding: .6em 1.4em;
+  border: 0;
+  background: #0714199c;
+  color: var(--city-ivory);
+  font: 700 clamp(.85rem, 1.5vw, 1.15rem)/1.2 Ward, sans-serif;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 6px #000;
+  box-shadow: 0 1px #e6ebdf5c, 0 -1px #e6ebdf5c;
+}
+.city-intro #intro-gate[aria-hidden="true"] { visibility: hidden; pointer-events: none; }
+.city-intro #intro-gate:hover,
+.city-intro #intro-gate:focus-visible { background: #102b30e3; outline: 2px solid #dfece7; outline-offset: 6px; }
+.city-intro #intro-gate:disabled { visibility: visible; }
+
+.hospital #dlPhase {
+  background: linear-gradient(180deg, #071210c9, #101c17a3 42%, #07120fe8),
+    url("../../media/city-lobby/lobby-draft.png") center / cover fixed no-repeat !important;
+}
+.hospital #dlPhase.active { animation: city-hero-stage-enter .9s ease-out both; }
+@keyframes city-hero-stage-enter { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .hospital #dlPhase.active { animation: none; } }
+.hospital.city-lobby .arena:has(#scene[data-draft-phase]) {
+  z-index: 1;
+  background: none !important;
+  background-color: transparent !important;
+}
+.hospital.city-lobby .arena::before { display: none; }
+.hospital.city-lobby .arena::after { display: none !important; }
+@media (min-width: 851px) {
+  .hospital.city-lobby #scene .captain.left { left: 3%; }
+  .hospital.city-lobby #scene .captain.right { right: 3%; }
+}
+.hospital.city-lobby #scene .captain .captain-frame {
+  left: 50%;
+  transform: translateX(-50%);
+}
+.hospital.city-lobby #scene .captain .captain-frame img { object-position: center center; }
+.hospital.city-lobby #scene .captain .balanced-tally {
+  min-width: min(16em, 88%);
+  padding: .45em .65em;
+  gap: .5em;
+  border: 1px solid #8aab8f;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #253e32ed, #101e1aef);
+  box-shadow: inset 0 1px #ddf5d155, 0 3px 14px #0009, 0 0 14px #4cd38a30;
+}
+.hospital.city-lobby #scene .captain .balanced-tally .captain-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 3.7em;
+  padding: .18em .35em;
+  border: 1px solid #90b69b6b;
+  background: #10251c;
+  color: #e8f4dc;
+}
+.hospital.city-lobby #scene .captain .balanced-tally .captain-score { color: #d3efcb; }
+.hospital.city-lobby #grid .balanced-tile .draft-card-back {
+  object-fit: cover;
+  object-position: left center;
+}
+.hospital.city-lobby .card-back-image {
+  object-fit: cover !important;
+  object-position: left center !important;
+}
+
+#lobbyPlay {
+  position: absolute;
+  z-index: 20;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%);
+  min-width: 120px;
+  min-height: 54px;
+  padding: .25em .6em;
+  border: 0;
+  background: transparent;
+  color: #63dc75;
+  font: 700 clamp(1.55rem, 2.8vw, 2.45rem)/1 Ward, sans-serif;
+  letter-spacing: .015em;
+  text-shadow: 0 0 7px #36db66, 0 0 24px #18b859bb;
+  box-shadow: none;
+  cursor: pointer;
+  transition: color .2s, text-shadow .2s, opacity .4s ease;
+}
+#lobbyPlay[hidden] { display: none; }
+.hall92-transition #lobbyPlay { opacity: 0; pointer-events: none; }
+#lobbyPlay:hover,
+#lobbyPlay:focus-visible {
+  background: transparent;
+  color: #b9ffc1;
+  box-shadow: none;
+  text-shadow: 0 0 10px #50ee81, 0 0 38px #1be875;
+  transform: translate(-50%, -50%);
+  outline: 0;
+  text-decoration: none;
+}
+#draftRandomActions { display: none; }
+.hospital.city-lobby #scene[data-draft-phase="choose"] #draftRandomActions {
+  display: flex;
+}
+.hospital.city-lobby #draftRandomActions {
+  position: absolute;
+  z-index: 20;
+  left: 50%;
+  top: 13%;
+  bottom: auto;
+  transform: translateX(-50%);
+  gap: 8px;
+  width: max-content;
+  max-width: 90%;
+}
+.hospital.city-lobby #draftRandomActions button {
+  min-height: 46px;
+  padding: .5em 1em;
+  border: 1px solid #a7ccb5;
+  background: #0a2423ef;
+  color: #e6f4e8;
+  font: 700 clamp(.85rem, 1.3vw, 1rem)/1.2 Ward, sans-serif;
+  box-shadow: 0 0 18px #42c88a65;
+}
+.hospital.city-lobby #draftRandomActions button:hover:not(:disabled) { background: #18543a; }
+.hospital.city-lobby #campaignMenu { top: .5rem; right: calc(.5rem + 4.5rem); }
+.hospital.city-lobby #hall92Entry {
+  inset: 17% auto auto 4.5%;
+  width: auto;
+  height: auto;
+  min-height: 44px;
+  padding: .2em .35em;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  z-index: 20;
+  color: #63dc75;
+  font: 700 clamp(.95rem, 1.35vw, 1.35rem)/1 Ward, sans-serif;
+  text-shadow: 0 0 7px #36db66, 0 0 24px #18b859bb;
+  white-space: nowrap;
+}
+.hospital.city-lobby #hall92Entry:hover,
+.hospital.city-lobby #hall92Entry:focus-visible { color: #b9ffc1; background: transparent; box-shadow: none; outline: none; text-decoration: underline; }
+.hospital.city-lobby #hall92Entry::before { content: '← '; }
+.hospital.city-lobby:is(.captains-choosing, .captains-selected) #hall92Entry,
+.hospital.city-lobby:has(#scene:not([data-draft-phase="idle"])) #hall92Entry { display: none; }
+.hospital.city-lobby #draftRandomActions button:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+.hospital.city-lobby #draftRandomActions button:disabled { opacity: .5; }
+@media (min-width: 851px) {
+  .hospital.city-lobby #scene:not([data-draft-phase="idle"]) .center {
+    left: 25% !important;
+    right: 25% !important;
+    top: 24% !important;
+    bottom: 23% !important;
+  }
+}
+#playerCardPreview {
+  width: min(94vw, 490px);
+  max-height: calc(100dvh - 30px);
+  padding: 18px;
+  border: 1px solid #9ab79d;
+  background: #071814f5;
+  color: #e8f4e3;
+  box-shadow: 0 20px 70px #000d, 0 0 32px #34bd7450;
+  text-align: center;
+}
+#playerCardPreview::backdrop { background: #020c0cbf; backdrop-filter: blur(4px); }
+#playerCardPreview img { display: block; width: 100%; max-height: 72dvh; object-fit: contain; }
+#playerCardPreview strong { display: block; margin-top: .35em; font: 700 1.2rem Ward,sans-serif; }
+#playerCardPreview span { display: block; margin-top: .2em; font: 700 .9rem Ward,sans-serif; color: #aee4ba; }
+#playerCardPreview .player-preview-close {
+  position: absolute; top: 10px; right: 10px; z-index: 1;
+  width: 44px; height: 44px; border: 1px solid #9ab79d;
+  background: #10251fe8; color: #e8f4e3; font: 700 1.5rem/1 Ward,sans-serif;
+}
+.hospital #dlPhase .dl-tools {
+  display: grid;
+  grid-template-columns: minmax(160px, 1fr) repeat(3, minmax(135px, auto));
+  align-items: stretch;
+  gap: 8px;
+}
+.hospital #dlPhase .dl-tools :is(#dlSearch, #dlRandomHero, #dlUndo, .dl-upload) {
+  box-sizing: border-box;
+  width: 100%;
+  height: 46px;
+  min-height: 46px;
+  margin: 0;
+  padding: .5em .7em;
+  border: 1px solid #809985;
+  border-radius: 2px;
+  background: #263a30;
+  color: #e8eee1;
+  font: 700 clamp(.76rem, 1vw, .95rem)/1.2 Ward, sans-serif;
+  letter-spacing: 0;
+}
+.hospital #dlPhase .dl-tools .dl-upload { display: grid; place-items: center; text-align: center; }
+.hospital #dlPhase .dl-tools #dlSearch { background: #101f1b; font-weight: 400; }
+.hospital #dlPhase .dl-tools :is(#dlRandomHero, #dlUndo, .dl-upload):hover { background: #345442; }
+@media (max-width: 760px) {
+  .hospital #dlPhase .dl-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hospital #dlPhase .dl-tools #dlSearch { grid-column: 1 / -1; }
+  .hospital #dlPhase .dl-tools #dlUndo { grid-column: 1 / -1; }
+}
+
+.hospital.city-lobby:not(.captains-selected) #scene :is(.captain, .winner, .winner-hanging, .center, .grimoire, #status) { visibility: hidden !important; }
+.hospital.city-lobby:not(.captains-selected) #scene :is(.captain, .center, .grimoire) { pointer-events: none !important; }
+.hospital.city-lobby:not(.captains-selected) #scene .ward-atmosphere { opacity: .25; }
+
+.hospital.city-lobby #scene[data-draft-phase="idle"] .center {
+  visibility: hidden;
+  pointer-events: none;
+}
+.hospital.city-lobby .hospital-book-origin { top: 62%; }
+.hospital.city-lobby #scene[data-draft-phase="idle"] #book {
+  top: 55%;
+  left: 50%;
+  bottom: auto;
+  width: clamp(120px, 11%, 180px);
+  height: 20%;
+  min-height: 44px;
+  transform: translateX(-50%);
+  translate: none;
+  border: 0;
+  background: transparent !important;
+  color: transparent;
+  text-shadow: none;
+  box-shadow: none;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.hospital.city-lobby #scene[data-draft-phase="idle"] #book::after { content: none; }
+.hospital.city-lobby #scene[data-draft-phase="idle"] #book .bookhit { display: none; }
+.hospital.city-lobby #scene[data-draft-phase="idle"] #book::before { content: none; }
+.hospital.city-lobby #scene[data-draft-phase="idle"] #book:is(:hover, :focus-visible) {
+  outline: none;
+}
+.hospital.city-lobby #scene[data-draft-phase="idle"] #book { pointer-events: none; }
+#lobbyDraft {
+  position: absolute;
+  z-index: 21;
+  left: 50%;
+  top: 49%;
+  transform: translate(-50%, -50%);
+  min-width: 120px;
+  min-height: 54px;
+  padding: .25em .6em;
+  border: 0;
+  background: transparent;
+  color: #63dc75;
+  font: 700 clamp(1.55rem, 2.8vw, 2.45rem)/1 Ward, sans-serif;
+  text-shadow: 0 0 7px #36db66, 0 0 24px #18b859bb;
+  cursor: pointer;
+}
+#lobbyDraft[hidden],
+.hospital.city-lobby:has(#scene:not([data-draft-phase="idle"])) #lobbyDraft { display: none; }
+#lobbyDraft:hover, #lobbyDraft:focus-visible { color: #b9ffc1; text-shadow: 0 0 10px #50ee81, 0 0 38px #1be875; outline: 2px solid #b9ffc1; }
+.hospital.city-lobby #scene[data-draft-phase="idle"] #status {
+  top: auto;
+  bottom: 4%;
+  left: 50%;
+  width: max-content;
+  max-width: 80%;
+  transform: translateX(-50%);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  color: #c9efda;
+  background: none;
+  box-shadow: none;
+  text-shadow: 0 1px 5px #071b12;
+  font-size: clamp(12px, 1.3vw, 17px);
+}
+.hospital.city-lobby #scene:not([data-draft-phase="idle"]) #status {
+  top: auto;
+  bottom: 2%;
+  left: 50%;
+  width: max-content;
+  max-width: 90%;
+  transform: translateX(-50%);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  color: #c9efda;
+  background: none;
+  box-shadow: none;
+  text-shadow: 0 1px 5px #071b12;
+  text-align: center;
+  font-size: clamp(12px, 1.3vw, 17px);
+}
+.hospital.city-lobby #scene #center:has(> #grid.summon-preparing) + #status { top: 79%; bottom: auto; }
+.hospital.city-lobby #scene #balanceMeter { top: 82%; }
+
+.hospital.city-lobby #captainSelection {
+  border: 1px solid #89b5a6;
+  background: #081616f2;
+  color: #e6f0e5;
+  box-shadow: 0 28px 75px #000b, 0 0 35px #0a493938;
+}
+.hospital.city-lobby #hall92Art { object-fit: cover; }
+.hospital.city-lobby #hall92World .hall92-winners {
+  position: absolute;
+  z-index: 4;
+  inset: 20% 13% 16%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  justify-items: center;
+  gap: clamp(12px, 3vw, 48px);
+}
+.hospital.city-lobby #hall92World .hall92-winner {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 240px;
+  margin: 0;
+  padding: clamp(8px, 1vw, 16px);
+  border: 1px solid #97c5a35c;
+  background: linear-gradient(180deg, #071815b8, #07110edb);
+  box-shadow: 0 15px 40px #020906aa;
+  text-align: center;
+}
+.hospital.city-lobby #hall92World .hall92-winner button {
+  position: relative;
+  inset: auto;
+  display: block;
+  width: min(100%, 190px);
+  height: auto;
+  aspect-ratio: 3 / 4;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.hospital.city-lobby #hall92World .hall92-winner button img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.hospital.city-lobby #hall92World .hall92-winner figcaption {
+  margin-top: .65em;
+  color: #e8f0df;
+  font: 700 clamp(11px, 1.15vw, 17px)/1.25 Ward, sans-serif;
+  text-shadow: 0 2px 6px #000;
+}
+.hospital.city-lobby #captainSelection::backdrop {
+  background: #020a0b9e;
+  backdrop-filter: blur(2px);
+}
+.hospital.city-lobby #captainSelectionTitle { color: #f0eee1; }
+.hospital.city-lobby #captainSelection {
+  max-height: calc(100dvh - 24px);
+}
+.hospital.city-lobby .captain-selection-inner { padding: clamp(12px, 1.8dvh, 24px); }
+.hospital.city-lobby .captain-selection-kicker { margin-bottom: .3em; }
+.hospital.city-lobby .captain-selection-sides { margin: .7em auto .75em; }
+.hospital.city-lobby .captain-selection-grid { gap: clamp(4px, .7dvh, 9px); }
+.hospital.city-lobby .captain-selection-card { padding: 3px 3px 5px; }
+.hospital.city-lobby .captain-selection-card img {
+  height: clamp(92px, calc((100dvh - 330px) / 2), 320px);
+  aspect-ratio: auto;
+  object-fit: contain;
+  background: #10211e;
+}
+.hospital.city-lobby .captain-selection-card span { margin-top: 3px; }
+.hospital.city-lobby .captain-selection-card { background: #122522; border-color: #527168; }
+.hospital.city-lobby .captain-selection-card[data-chosen] { border-color: #81c9a8; }
+.hospital.city-lobby .captain-selection-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: min(100%, 460px);
+  margin: .8em auto 0;
+}
+.hospital.city-lobby .captain-selection-actions button {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: .5em .7em;
+  border: 1px solid #86baa4;
+  background: #18332e;
+  color: #e9f2e7;
+  font: 700 clamp(.8rem, 1.1vw, 1rem)/1.2 Ward, sans-serif;
+  cursor: pointer;
+}
+.hospital.city-lobby .captain-selection-actions button:hover:not(:disabled),
+.hospital.city-lobby .captain-selection-actions button:focus-visible { background: #245c43; color: #fff; }
+.hospital.city-lobby .captain-selection-confirm:disabled { opacity: .42; }
+
+@media (max-width: 620px) and (orientation: portrait) {
+  .hospital #intro-stage.city-intro { background-position: center; }
+  .city-intro-content { min-height: 59vh; gap: 14px; }
+  .hospital .city-intro-title { font-size: clamp(3.2rem, 14vw, 5rem); text-wrap: wrap; white-space: normal; }
+  .city-intro-title span { display: block; }
+  .city-intro #intro-gate { min-width: 0; width: min(80vw, 320px); letter-spacing: .06em; }
+  .hospital.city-lobby .arena { width: 100vw !important; height: 100dvh !important; aspect-ratio: auto !important; }
+  .hospital.city-lobby .arena #scene { height: 100%; aspect-ratio: auto; }
+  .hospital.city-lobby #scene[data-draft-phase="idle"] .captain { width: 47%; }
+  .hospital.city-lobby #scene[data-draft-phase="idle"] .captain.left { left: 1%; }
+  .hospital.city-lobby #scene[data-draft-phase="idle"] .captain.right { right: 1%; }
+  .hospital.city-lobby #scene[data-draft-phase="idle"] .captain .captain-frame {
+    top: 2%;
+    width: 82%;
+    height: 45%;
+  }
+  #lobbyPlay { top: 42%; min-height: 52px; }
+  .hospital.city-lobby #draftRandomActions { top: 10%; bottom: auto; width: min(90vw, 350px); }
+  .hospital.city-lobby #draftRandomActions button { flex: 1; padding-inline: .5em; font-size: .75rem; }
+  .hospital.city-lobby #scene[data-draft-phase="idle"] #book { top: 49%; height: 20%; }
+  .hospital.city-lobby #scene:not([data-draft-phase="idle"]) #status { top: auto; bottom: 4%; }
+  .hospital.city-lobby #scene:not([data-draft-phase="idle"]) .captain .captain-frame,
+  .hospital.city-lobby #scene:not([data-draft-phase="idle"]) .captain .teams-view { display: none !important; }
+  .hospital.city-lobby #scene:not([data-draft-phase="idle"]) .captain .balanced-tally {
+    position: fixed;
+    top: auto;
+    bottom: 10%;
+    left: 4% !important;
+    right: auto;
+    width: 43%;
+    min-width: 0;
+    transform: none;
+  }
+  .hospital.city-lobby #scene:not([data-draft-phase="idle"]) .captain.right .balanced-tally {
+    left: auto !important;
+    right: 4%;
+  }
+  .hospital.city-lobby .captain-selection-card img { height: min(17dvh, 135px); }
+  .hospital.city-lobby .captain-selection-actions { width: 100%; }
+  .hospital.city-lobby #hall92World { width: 100vw; height: 100dvh; aspect-ratio: auto; }
+  .hospital.city-lobby #hall92World .hall92-winners { inset: 30% 4% 24%; gap: 8px; }
+  .hospital.city-lobby #hall92World .hall92-winner { padding: 6px; }
+  .hospital.city-lobby #hall92World .hall92-winner figcaption { font-size: clamp(10px, 2.8vw, 13px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hospital #intro-stage.city-intro { transition-duration: .25s; }
+  .hospital.city-lobby::before { transition-duration: .01s; }
+  #lobbyPlay { transition: none; }
+}

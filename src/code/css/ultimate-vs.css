@@ -1,0 +1,293 @@
+/* The hospital remains visible until the camera is fully in the film plane. */
+#finish.ultimate-vs {
+  position: fixed;
+  inset: 0;
+  z-index: 98;
+  overflow: hidden;
+  isolation: isolate;
+  color: #e8dfcb;
+  background: transparent;
+  --clash-black: #080a0d;
+  --clash-left: #b7c77a;
+  --clash-right: #e2a767;
+}
+#finish.ultimate-vs.visible { background: var(--clash-black); }
+.ultimate-vs:focus { outline: none; }
+.ultimate-vs [hidden], .ultimate-vs[hidden] { display: none !important; }
+body.clash-captains-in-flight #scene .captain-frame img { visibility: hidden; }
+
+.clash-shade, .clash-flight { position: absolute; inset: 0; pointer-events: none; }
+.clash-shade { background: var(--clash-black); opacity: 0; will-change: opacity; }
+.clash-traveller {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: center;
+  will-change: transform;
+}
+.clash-traveller img, .clash-traveller span {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.clash-traveller img { display: block; object-fit: contain; }
+.clash-traveller span { background: #000; will-change: opacity; }
+.clash-film {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 50%;
+  width: min(100%, 133.333333dvh);
+  aspect-ratio: 4 / 3;
+  translate: -50% -50%;
+  transform-origin: center;
+  pointer-events: none;
+}
+.clash-film > * {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+}
+.clash-film video { visibility: hidden; }
+.clash-film video.clash-presenting { visibility: visible; opacity: 1; }
+#clashHold { z-index: 1; }
+
+.clash-presentation {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: radial-gradient(ellipse at 50% 33%, #202c3a, #080a0d 74%);
+}
+.clash-board {
+  position: relative;
+  container-type: inline-size;
+  width: min(100vw, calc((100dvh - 76px) * 16 / 9));
+  aspect-ratio: 16 / 9;
+  background:
+    radial-gradient(ellipse at 18% 62%, #59604436, transparent 41%),
+    radial-gradient(ellipse at 82% 62%, #79492f38, transparent 41%);
+}
+.clash-title {
+  position: absolute;
+  inset: 5.2% 0 auto;
+  margin: 0;
+  text-align: center;
+  color: #eee5ce;
+  font: 700 3.05cqw/1 Georgia, serif;
+  letter-spacing: .13em;
+  text-shadow: 0 2px 6px #050405;
+}
+.clash-title span {
+  display: block;
+  margin-top: .5em;
+  color: #c6ae84;
+  font: 700 1.13cqw/1 Georgia, serif;
+  letter-spacing: .42em;
+}
+.clash-image-slot {
+  position: absolute;
+  inset: 16.2222% 26.5% auto;
+  aspect-ratio: 4 / 3;
+  background: #080a0d;
+  box-shadow: 0 0 40px #06090ba6;
+}
+.clash-image-slot img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.ultimate-vs.custom-captains .clash-image-slot { aspect-ratio: 1.55; background: transparent; box-shadow: none; }
+.ultimate-vs.custom-captains .clash-image-slot > img { display: none; }
+.clash-image-slot .clash-custom-captains {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: 1%;
+  pointer-events: none;
+}
+.clash-image-slot .clash-custom-captains img {
+  box-sizing: border-box;
+  width: auto;
+  height: 88%;
+  max-width: 100%;
+  justify-self: center;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 10px 24px #020508);
+}
+.clash-image-slot .clash-custom-captains span {
+  align-self: center;
+  color: #e9f4e3;
+  font: 900 clamp(24px, 3.8cqw, 58px)/1 Georgia, serif;
+  text-shadow: 0 3px 12px #020508, 0 0 24px #6de6a5;
+}
+.clash-team {
+  position: absolute;
+  inset: 27% auto 5.5% 2%;
+  width: 22.8%;
+  --team-light: var(--clash-left);
+}
+.clash-team[data-team="1"] { left: auto; right: 2%; --team-light: var(--clash-right); }
+.clash-squad {
+  display: grid;
+  grid-template-columns: repeat(6,minmax(0,1fr));
+  justify-items: center;
+  align-items: center;
+  gap: .85cqw .38cqw;
+}
+.clash-pick {
+  position: relative;
+  grid-column: span 2;
+  display: grid;
+  align-items: center;
+  margin: 0;
+  min-width: 0;
+  width: 92%;
+  aspect-ratio: .69;
+}
+.clash-pick:nth-child(4) { grid-column: 2 / span 2; }
+.clash-pick img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  filter: drop-shadow(0 .3em .4em #080706);
+}
+.clash-pick::before {
+  content: '';
+  position: absolute;
+  inset: -19%;
+  background: radial-gradient(ellipse at var(--pick-origin),var(--pick-light),transparent 61%);
+  opacity: var(--pick-aura,.27);
+  transform: rotate(var(--pick-tilt));
+  pointer-events: none;
+}
+.clash-team h2 {
+  position: absolute;
+  inset: auto 0 2%;
+  margin: 0;
+  padding-top: .5em;
+  text-align: center;
+  border-top: 1px solid color-mix(in srgb,var(--team-light) 36%,transparent);
+  color: var(--team-light);
+  font: 700 1.45cqw/1 Georgia, serif;
+}
+.clash-score { margin-left: .35em; color: #f0e2c6; font-size: 1.6em; font-variant-numeric: tabular-nums; }
+.clash-versus {
+  position: absolute;
+  inset: 78.9% 0 auto;
+  z-index: 1;
+  margin: auto;
+  width: max-content;
+  isolation: isolate;
+  color: #e8d6ab;
+  font: italic 800 6cqw/.96 Georgia, serif;
+  letter-spacing: -.08em;
+  text-shadow: 0 .025em #806448, 0 .07em .12em #000;
+}
+.clash-versus::before {
+  content: '';
+  position: absolute;
+  inset: -24% -160%;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse at 35% 58%, #b4c37a45, transparent 48%),
+    radial-gradient(ellipse at 65% 58%, #e6a33350, transparent 48%),
+    linear-gradient(90deg, transparent, #b0bd7d55 33%, #d2b68690 50%, #c7804d60 66%, transparent) center / 100% 1px no-repeat;
+  transform: scaleX(var(--clash-impact,1));
+  mask-image: radial-gradient(ellipse,#000 22%,#000b 43%,transparent 72%);
+}
+.ultimate-vs.custom-captains .clash-versus::before { background: none; }
+.clash-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px 16px;
+}
+.clash-actions button, .clash-skip, .clash-playback button {
+  min-height: 44px;
+  padding: 0 13px;
+  color: #e7dcc2;
+  background: #151a1e;
+  border: 1px solid #776952;
+  border-radius: 2px;
+  font: 700 12px/1.2 Ward, Arial, sans-serif;
+}
+.clash-actions button:hover, .clash-skip:hover, .clash-playback button:hover { background: #292b28; }
+#goDeadlock {
+  color: #111711;
+  background: #c0c89a;
+  border-color: #e0dfb9;
+}
+#goDeadlock:hover { background: #d3daa9; }
+.clash-export-note { flex-basis: 100%; margin: 0; text-align: center; font: 14px Ward, Arial, sans-serif; }
+.clash-skip {
+  position: absolute;
+  right: max(14px,env(safe-area-inset-right));
+  bottom: max(14px,env(safe-area-inset-bottom));
+  z-index: 3;
+  background: #0a0c0dc9;
+}
+.clash-playback {
+  position: absolute;
+  z-index: 3;
+  bottom: max(80px,12dvh);
+  left: 50%;
+  translate: -50%;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 14px 18px;
+  border: 1px solid #776952;
+  background: #101316f2;
+  text-align: center;
+  font: 14px/1.4 Ward,Arial,sans-serif;
+}
+.clash-playback p { margin: 0 0 10px; }
+
+@media (max-width: 640px) and (orientation: portrait) {
+  .clash-presentation { align-content: safe center; }
+  .clash-board {
+    display: grid;
+    grid-template-columns: 1fr;
+    align-content: start;
+    width: 100%;
+    aspect-ratio: auto;
+    gap: 8px;
+    padding: 12px 12px 0;
+  }
+  .clash-title, .clash-image-slot, .clash-team, .clash-versus { position: relative; inset: auto; width: auto; }
+  .clash-title { font-size: 5.8cqw; }
+  .clash-title span { margin-top: .28em; font-size: 2.45cqw; }
+  .clash-image-slot { margin-inline: -12px; }
+  .clash-versus { width: max-content; margin: -4px auto; font-size: 9.5cqw; }
+  .clash-team[data-team] { inset: auto; display: flex; flex-direction: column-reverse; gap: 3px; }
+  .clash-team h2 { position: static; text-align: left; padding: 4px 0 0; font-size: 3.3cqw; }
+  .clash-score { font-size: 1.2em; }
+  .clash-squad { grid-template-columns: repeat(5,minmax(0,1fr)); gap: 6px; justify-items: start; }
+  .clash-pick, .clash-pick:nth-child(4) { grid-column: auto; width: min(100%, 52px); }
+  .clash-actions { gap: 6px; padding: 9px 10px max(10px,env(safe-area-inset-bottom)); }
+}
+
+#clashOpening { z-index: 1; }
+.clash-film.clash-moving-last { z-index: 3; }
+.ultimate-vs .clash-actions[hidden] { display: flex !important; visibility: hidden; }
+.clash-versus {
+  background: linear-gradient(#fff3d4 12%,#cab58b 32%,#79614a 53%,#e9d8b1 68%,#ae8b61 97%);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 .06em .1em #020304);
+}
+body:has(.ultimate-vs:not([hidden])) :is(#roomBar,#campaignMenu) { visibility: hidden; }

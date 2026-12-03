@@ -4,7 +4,7 @@ import base64
 import json
 import re
 
-root = Path(__file__).resolve().parents[1]
+root = Path(__file__).resolve().parents[1] / 'src'
 media = root / 'media/audio'
 compiled = media / 'compiled'
 compiled.mkdir(exist_ok=True)

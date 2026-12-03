@@ -5,7 +5,7 @@ import json
 import mimetypes
 import re
 
-root = Path(__file__).resolve().parents[1]
+root = Path(__file__).resolve().parents[1] / 'src'
 data = (root / 'code/js/balanced-draft.js').read_text(encoding='utf-8')
 cards = [entry['image'] for table in ('captains', 'players')
          for entry in json.loads(re.search(rf'const {table} = (\[[^\n]+\]);', data)[1])]

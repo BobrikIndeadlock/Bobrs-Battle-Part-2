@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-require('../code/js/balanced-draft.js');
-const {events, verdict, speechPlan, create} = require('../code/js/bananchik-judgment.js');
+require('../src/code/js/balanced-draft.js');
+const {events, verdict, speechPlan, create} = require('../src/code/js/bananchik-judgment.js');
 
 test('story pairs refer to the current Balanced Draft cards', () => {
   const name = id => BobrsBalance.players.find(card => card.id === id).name;
@@ -40,7 +40,7 @@ test('settled reconnect marks past qualifying scenes and a reset clears them', (
 });
 
 test('the Deadlock finale uses the Judgment word clock and the last coda', () => {
-  const {deadlockFinale, speechPlan} = require('../code/js/bananchik-judgment.js');
+  const {deadlockFinale, speechPlan} = require('../src/code/js/bananchik-judgment.js');
   const words = deadlockFinale.line.split(' ');
   const {cues, duration} = speechPlan(words, 3000);
   assert.equal(duration - cues.at(-1).at, 3000);

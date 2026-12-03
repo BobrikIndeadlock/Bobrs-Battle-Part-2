@@ -1,6 +1,6 @@
 # Bobrs Battle Part 4 — Ultimate VS: Captain Clash
 
-[Офлайн-сборка](../downloads/ultimate-vs/Bobrs-Battle-Part-4-Ultimate-VS-Captain-Clash.zip?raw=1) · [Полное превью](../downloads/ultimate-vs/Ultimate-VS-Full-Preview.mp4) · [Переход из арок в видео](../downloads/ultimate-vs/Captains-Approach-Transition.mp4)
+[Офлайн-сборка](../releases/ultimate-vs/Bobrs-Battle-Part-4-Ultimate-VS-Captain-Clash.zip?raw=1) · [Полное превью](../downloads/ultimate-vs/Ultimate-VS-Full-Preview.mp4) · [Переход из арок в видео](../downloads/ultimate-vs/Captains-Approach-Transition.mp4)
 
 ## Сцена и ресурсы
 
@@ -29,8 +29,8 @@
 Команды сборки и проверок из корня проекта:
 
 ```sh
-python3 tools/build-offline.py downloads/ultimate-vs/Bobrs-Battle-Part-4-Ultimate-VS-Captain-Clash.zip
-python3 -m zipfile -t downloads/ultimate-vs/Bobrs-Battle-Part-4-Ultimate-VS-Captain-Clash.zip
+python3 tools/build-offline.py releases/ultimate-vs/Bobrs-Battle-Part-4-Ultimate-VS-Captain-Clash.zip
+python3 -m zipfile -t releases/ultimate-vs/Bobrs-Battle-Part-4-Ultimate-VS-Captain-Clash.zip
 python3 online-deadlock/build.py _site
 node --test tests/*.test.cjs online-deadlock/rules.test.mjs
 node --check code/js/ultimate-vs.js

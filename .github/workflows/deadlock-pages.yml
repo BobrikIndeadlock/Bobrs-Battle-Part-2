@@ -4,11 +4,11 @@ on:
   push:
     branches: [main]
     paths:
-      - 'online-deadlock/**'
+      - 'src/web/**'
       - '.github/workflows/deadlock-pages.yml'
-      - 'index.html'
-      - 'code/**'
-      - 'media/**'
+      - 'src/index.html'
+      - 'src/code/**'
+      - 'src/media/**'
   workflow_dispatch:
 
 permissions:
@@ -32,8 +32,8 @@ jobs:
         with:
           lfs: true
       - uses: actions/configure-pages@v5
-      - run: python3 online-deadlock/build.py _site
-      - run: node --test online-deadlock/rules.test.mjs
+      - run: python3 src/web/build.py _site
+      - run: node --test tests/*.test.cjs src/web/manual-link.test.mjs src/web/rules.test.mjs
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site

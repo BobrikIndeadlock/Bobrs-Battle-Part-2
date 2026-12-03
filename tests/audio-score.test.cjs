@@ -1,6 +1,6 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const {mix, priorities, judgmentVariants} = require('../code/js/audio-score.js');
+const {mix, priorities, judgmentVariants} = require('../src/code/js/audio-score.js');
 
 test('five draft intensities layer instruments while retaining each lower stem and tempo group', () => {
   const count = pick => mix('draft',pick,null).stems.filter(stem=>stem.bus==='music');

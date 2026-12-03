@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-require('../code/js/balanced-draft.js');
-const {pairs, eligible, create} = require('../code/js/character-connections.js');
+require('../src/code/js/balanced-draft.js');
+const {pairs, eligible, create} = require('../src/code/js/character-connections.js');
 const names = new Map(BobrsBalance.players.map(card=>[card.id,card.name]));
 const cards = (...ids) => ids.map(id=>({id}));
 

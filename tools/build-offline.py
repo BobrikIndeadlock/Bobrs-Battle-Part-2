@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[1] / 'src'
 CATALOG = 'code/js/balanced-draft.js'
 FINALE = 'code/js/ultimate-vs.js'
 FINAL_FRAME = 'media/ultimate-vs/finale.webp'

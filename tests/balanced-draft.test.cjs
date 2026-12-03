@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-require('../code/js/balanced-draft.js');
+require('../src/code/js/balanced-draft.js');
 
 const { players, captains, target, permits, canFinish, sum } = globalThis.BobrsBalance;
 const wanted = {Аптека:9, Грит:9, Макарыч:7, Мишаня:5, Дрипс:6, Павел:7, Ануар:8, Артемон:8, Стасик:5, Митя:6};

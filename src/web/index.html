@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Онлайн-драфт Deadlock для капитанов Bobrs Battle Part 4">
+  <title>Bobrs Battle Part 4 · Deadlock</title>
+  <!-- DEADLOCK_STYLES -->
+  <link rel="stylesheet" href="online-deadlock/room.css">
+<script defer src="media/audio/bank.js"></script><script defer src="code/js/audio-score.js"></script><script defer src="code/js/audio-director.js"></script><script defer src="code/js/audio-settings.js"></script></head>
+<body class="hospital">
+  <main id="roomLobby">
+    <div class="hospital-mark">BOBRS BATTLE<span>PART 4</span></div>
+    <h1>Драфт героев Deadlock</h1>
+    <p id="roomHelp">Откройте онлайн-режим после первого драфта в Bobrs Battle Part 4 или перейдите по приглашению капитана.</p>
+    <p id="lobbyStatus" role="status"></p>
+  </main>
+  <aside id="roomBar" hidden aria-label="Онлайн-комната">
+    <p id="roomStatus" role="status" aria-live="polite"></p>
+    <details id="roomInvite" hidden>
+      <summary>Приглашение</summary>
+      <label for="inviteUrl">Ссылка для второго капитана</label>
+      <input type="url" id="inviteUrl" readonly autocomplete="off">
+      <button type="button" id="copyInvite">Копировать</button>
+      <p id="copyStatus" role="status"></p>
+    </details>
+    <div id="roomHostAnswer" hidden>
+      <label for="roomAnswerInput">Вставьте код ответа второго капитана</label>
+      <textarea id="roomAnswerInput" rows="3" spellcheck="false" autocomplete="off"></textarea>
+      <button type="button" id="roomApplyAnswer">Подключить капитана</button>
+      <p id="roomAnswerStatus" role="status"></p>
+    </div>
+    <div id="roomGuestAnswer" hidden>
+      <label for="roomAnswerCode">Отправьте этот код ведущему</label>
+      <textarea id="roomAnswerCode" rows="3" readonly spellcheck="false"></textarea>
+      <button type="button" id="roomCopyAnswer">Копировать код</button>
+      <p id="roomGuestStatus" role="status"></p>
+    </div>
+    <button type="button" id="roomNewInvite" hidden>Создать новое приглашение</button>
+  </aside>
+  <!-- DEADLOCK_VIEW -->
+  <script src="media/deadlock/portraits.js"></script>
+  <script src="code/js/balanced-draft.js"></script>
+  <script src="code/js/captain-selection.js"></script>
+  <script src="code/js/deadlock-lineup.js"></script>
+  <script src="code/js/deadlock-results.js"></script>
+  <script src="code/js/deadlock-poster.js"></script>
+  <script src="code/js/chronos-secret.js"></script>
+  <script src="code/js/rebirth-light.js"></script>
+  <script src="code/js/chronos-rebirth.js"></script>
+  <script src="code/js/bananchik-judgment.js"></script>
+  <script src="code/js/deadlock-draft.js"></script>
+  <script src="code/js/hospital.js"></script>
+  <script type="module" src="online-deadlock/room.mjs"></script>
+</body>
+</html>

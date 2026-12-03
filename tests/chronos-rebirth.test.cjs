@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 
 const moduleStub = { exports: {} };
-vm.runInNewContext(fs.readFileSync('code/js/chronos-rebirth.js','utf8'),{
+vm.runInNewContext(fs.readFileSync('src/code/js/chronos-rebirth.js','utf8'),{
   matchMedia: () => ({}),window:{},module:moduleStub,
 });
 const { speechPlan, lines } = moduleStub.exports;

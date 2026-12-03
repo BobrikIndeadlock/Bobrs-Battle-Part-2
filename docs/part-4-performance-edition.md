@@ -155,4 +155,4 @@
 | video-integration | Подготовка анимированных текстур по моменту использования, проверка гидратации видео и запись превью отдельно от профилирования. |
 | game-audit | Полные проходы, замеры, формальная проверка правил, тест офлайн и сетевой сценарий. |
 
-[Сравнительная галерея](../downloads/performance-edition/Performance-Edition-Comparison.jpg) · [Сборка](../downloads/performance-edition/Bobrs-Battle-Part-4-Performance-Edition.zip)
+[Сравнительная галерея](../downloads/performance-edition/Performance-Edition-Comparison.jpg) · [Сборка](../releases/performance-edition/Bobrs-Battle-Part-4-Performance-Edition.zip)

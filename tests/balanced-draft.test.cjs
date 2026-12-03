@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 require('../src/code/js/balanced-draft.js');
 
-const { players, captains, target, permits, canFinish, sum } = globalThis.BobrsBalance;
+const { players, captains, permits, canFinish, sum, teamScore, targetRange } = globalThis.BobrsBalance;
 const wanted = {Аптека:9, Грит:9, Макарыч:7, Мишаня:5, Дрипс:6, Павел:7, Ануар:8, Артемон:8, Стасик:5, Митя:6};
 const full = (1 << players.length) - 1;
 const cards = mask => players.filter((_, index) => mask & (1 << index));
@@ -12,12 +12,14 @@ test('ten unique cards, an exact 70 points and the new captains', () => {
   assert.equal(new Set(players.map(card => card.id)).size, 10);
   assert.equal(sum(players), 70);
   assert.deepEqual(captains.map(card => card.name), ['Сережа', 'Данечек']);
+  assert.deepEqual(captains.map(card => card.cost), [3, 3]);
 });
 
 test('exhaustive alternating draft, checked against independent complete partitions', () => {
   const validLeft = [];
   for (let mask = 0; mask <= full; mask++) {
-    if (cards(mask).length === 5 && Math.abs(sum(cards(mask)) - target) <= 1) validLeft.push(mask);
+    if (cards(mask).length === 5 && sum(cards(mask)) + captains[0].cost ===
+        targetRange(players, [[], []]).minimum) validLeft.push(mask);
   }
 
   const visited = new Map();
@@ -39,7 +41,7 @@ test('exhaustive alternating draft, checked against independent complete partiti
     if (!deck.length) {
       assert.deepEqual(teams.map(team => team.length), [5, 5]);
       assert.equal(new Set(teams.flat()).size, 10);
-      assert.ok(Math.abs(sum(teams[0]) - sum(teams[1])) <= 2);
+      assert.equal(teamScore(teams[0], 0), teamScore(teams[1], 1));
       finishes.add(left);
       visited.set(key, 1);
       return 1;

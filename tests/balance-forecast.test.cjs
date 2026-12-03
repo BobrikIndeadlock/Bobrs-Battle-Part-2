@@ -11,7 +11,7 @@ const completions = [];
 for (let mask = 0; mask <= all; mask++) {
   const members = cards(mask);
   const score = members.reduce((sum, card) => sum + card.cost, 0);
-  if (members.length === 5 && [34, 35, 36].includes(score))
+  if (members.length === 5 && score + rules.captains[0].cost === 38)
     completions.push({mask, score});
 }
 
@@ -29,7 +29,7 @@ test('forecasts and block explanations match all reachable draft states', () => 
     const matches = completions.filter(({mask}) => (mask & left) === left && !(mask & right));
     assert.ok(matches.length, key);
     if (step === players.length) {
-      totals.add(matches[0].score);
+      totals.add(matches[0].score + rules.captains[0].cost);
       return;
     }
 
@@ -44,9 +44,10 @@ test('forecasts and block explanations match all reachable draft states', () => 
       if (!(remaining & bit)) continue;
       const outcomes = [...new Set(matches
         .filter(({mask}) => Boolean(mask & bit) === (side === 0))
-        .map(({score}) => side === 0 ? score : 70 - score))].sort((a,b) => a-b);
+        .map(({score}) => side === 0 ? score + rules.captains[0].cost :
+          70 - score + rules.captains[1].cost))].sort((a,b) => a-b);
       const record = model.records.get(card.id);
-      const current = rules.sum(teams[side]);
+      const current = rules.teamScore(teams[side], side);
       const allowed = outcomes.length > 0;
       assert.deepEqual(record.totals, outcomes, key + '/' + card.id);
       assert.equal(record.allowed, allowed);
@@ -67,10 +68,10 @@ test('forecasts and block explanations match all reachable draft states', () => 
           const team = after[captain];
           const slots = 5 - team.length;
           if (record.reason.includes('дешёвыми')) {
-            assert.ok(rules.sum(team) + rules.sum(pool.slice(0, slots)) > 36);
+            assert.ok(rules.teamScore(team, captain) + rules.sum(pool.slice(0, slots)) > 38);
           } else {
             assert.match(record.reason, /дорогими/);
-            assert.ok(rules.sum(team) + rules.sum(pool.slice(pool.length-slots)) < 34);
+            assert.ok(rules.teamScore(team, captain) + rules.sum(pool.slice(pool.length-slots)) < 38);
           }
         } else {
           assert.match(record.reason, /невозможно собрать две команды/);
@@ -81,9 +82,9 @@ test('forecasts and block explanations match all reachable draft states', () => 
   }
 
   visit(0, 0, 0);
-  assert.deepEqual([...totals].sort(), [34, 35, 36]);
-  assert.equal(visited.size, 14389);
-  assert.equal(evaluated, 54068);
+  assert.deepEqual([...totals].sort(), [38]);
+  assert.equal(visited.size, 9849);
+  assert.equal(evaluated, 40772);
   assert.ok(blocked > 0);
 });
 

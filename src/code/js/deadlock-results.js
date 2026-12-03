@@ -102,7 +102,7 @@
         section.dataset.paletteSide = side;
         const title = element('header', 'dl-result-title');
         title.append(element('h3', '', team[0].name),
-          element('p', '', scores[side]+' очков в первом драфте'));
+          element('p', '', scores[side]+' очков с капитаном'));
         section.append(title);
         team.forEach((person, slot) => {
           const hero = assigned[side][slot];

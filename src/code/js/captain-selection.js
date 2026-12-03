@@ -3,14 +3,16 @@
 
   const balance = window.BobrsBalance;
   if (!balance) return;
-  const original = [...balance.captains];
+  const original = balance.originalCaptains;
   const candidates = [
     ...original.map((captain, index) => ({ key: `captain-${index}`, captain })),
     ...balance.players.map(player => ({
       key: player.id,
       captain: Object.freeze({
         name: player.name,
+        id: player.id,
         image: player.image,
+        cost: player.cost,
         genitive: `капитана «${player.name}»`,
       }),
     })),
@@ -18,6 +20,11 @@
   const byKey = new Map(candidates.map(candidate => [candidate.key, candidate]));
   const originalCoinImages = [...document.querySelectorAll('#dlCoin .dl-face img')].map(image => image.getAttribute('src'));
   let selected = null;
+  const randomIndex = length => {
+    const values = new Uint32Array(1);
+    crypto.getRandomValues(values);
+    return values[0] % length;
+  };
 
   function paint() {
     for (const [side, captain] of balance.captains.entries()) {
@@ -83,14 +90,22 @@
     balance.captains.splice(0, 2, ...keys.map(key => byKey.get(key).captain));
     selected = [...keys];
     paint();
+    document.body?.classList.add('captains-selected');
+    const play = document.getElementById('lobbyPlay');
+    if (play) play.hidden = true;
+    const draft = document.getElementById('lobbyDraft');
+    if (draft) draft.hidden = false;
     const book = document.getElementById('book');
-    if (book && window.BobrsNewDraft?.phase() === 'idle') book.disabled = false;
+    if (book && window.BobrsNewDraft?.phase() === 'idle') {
+      book.disabled = false;
+      book.tabIndex = -1;
+    }
     document.dispatchEvent(new Event('captains:chosen'));
     return true;
   }
 
   window.BobrsCaptainSelection = Object.freeze({
-    candidates: Object.freeze(candidates.map(({ key, captain }) => Object.freeze({ key, name: captain.name, image: captain.image }))),
+    candidates: Object.freeze(candidates.map(({ key, captain }) => Object.freeze({ key, name: captain.name, image: captain.image, cost: captain.cost }))),
     apply, valid,
     current: () => selected ? [...selected] : null,
     ready: () => selected !== null,
@@ -103,20 +118,37 @@
   const guest = new URLSearchParams(location.hash.slice(1)).has('hospital');
   if (guest) return;
 
+  const play = document.createElement('button');
+  play.id = 'lobbyPlay';
+  play.type = 'button';
+  play.textContent = 'Играть';
+  play.hidden = true;
+  document.querySelector('.arena')?.prepend(play);
+
+  const draft = document.createElement('button');
+  draft.id = 'lobbyDraft';
+  draft.type = 'button';
+  draft.textContent = 'Драфт';
+  draft.hidden = true;
+  document.querySelector('.arena')?.prepend(draft);
+  draft.addEventListener('click', () => document.getElementById('book')?.click());
+
   const dialog = document.createElement('dialog');
   dialog.id = 'captainSelection';
   dialog.setAttribute('aria-labelledby', 'captainSelectionTitle');
   dialog.innerHTML = `
     <div class="captain-selection-inner">
       <p class="captain-selection-kicker">BOBRS BATTLE · PART 4</p>
-      <h2 id="captainSelectionTitle">Кто поведёт стороны сквозь тьму?</h2>
-      <p class="captain-selection-help">Выберите двух разных капитанов. Их карточки возглавят левую и правую стороны. Герой-капитан может также попасть в состав драфта.</p>
+      <h2 id="captainSelectionTitle">Кто возглавит две стороны?</h2>
       <div class="captain-selection-sides" role="group" aria-label="Стороны битвы">
         <button type="button" class="captain-selection-side" data-side="0" aria-pressed="true">Левая сторона <strong>Выберите капитана</strong></button>
         <button type="button" class="captain-selection-side" data-side="1" aria-pressed="false">Правая сторона <strong>Выберите капитана</strong></button>
       </div>
       <div class="captain-selection-grid" role="group" aria-label="Кандидаты в капитаны"></div>
-      <button type="button" class="captain-selection-confirm" disabled>Начать битву</button>
+      <div class="captain-selection-actions">
+        <button type="button" class="captain-selection-random">Случайные капитаны</button>
+        <button type="button" class="captain-selection-confirm" disabled>Начать битву</button>
+      </div>
     </div>`;
   document.body.append(dialog);
   const chosen = [null, null];
@@ -132,9 +164,9 @@
     const image = new Image();
     image.src = captain.image;
     image.alt = '';
-    image.loading = 'lazy';
+    image.loading = 'eager';
     const name = document.createElement('span');
-    name.textContent = captain.name;
+    name.textContent = `${captain.name} · ${captain.cost} очков`;
     button.append(image, name);
     button.addEventListener('click', () => {
       if (chosen[1 - activeSide] === key) return;
@@ -148,7 +180,9 @@
   function refresh() {
     for (const [side, button] of sides.entries()) {
       button.setAttribute('aria-pressed', String(side === activeSide));
-      button.querySelector('strong').textContent = chosen[side] ? byKey.get(chosen[side]).captain.name : 'Выберите капитана';
+      button.querySelector('strong').textContent = chosen[side]
+        ? `${byKey.get(chosen[side]).captain.name} · ${byKey.get(chosen[side]).captain.cost} очков`
+        : 'Выберите капитана';
     }
     for (const button of cards) {
       const key = button.dataset.key;
@@ -159,12 +193,31 @@
     confirm.disabled = !chosen[0] || !chosen[1];
   }
   sides.forEach((button, side) => button.addEventListener('click', () => { activeSide = side; refresh(); }));
+  dialog.querySelector('.captain-selection-random').addEventListener('click', () => {
+    const first = randomIndex(candidates.length);
+    const second = randomIndex(candidates.length - 1);
+    chosen[0] = candidates[first].key;
+    chosen[1] = candidates[second >= first ? second + 1 : second].key;
+    activeSide = 0;
+    refresh();
+  });
   confirm.addEventListener('click', () => {
     if (!apply(chosen)) return;
     dialog.close();
   });
   dialog.addEventListener('cancel', event => event.preventDefault());
   stage.addEventListener('intro:complete', () => {
-    if (!selected) dialog.showModal();
+    if (!selected) play.hidden = false;
+    if (selected) draft.hidden = false;
   }, { once: true });
+  play.addEventListener('click', () => {
+    if (selected || dialog.open) return;
+    play.hidden = true;
+    document.body.classList.add('captains-choosing');
+    dialog.showModal();
+  });
+  dialog.addEventListener('close', () => {
+    document.body.classList.remove('captains-choosing');
+    if (!selected) play.hidden = false;
+  });
 })();

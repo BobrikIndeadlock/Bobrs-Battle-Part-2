@@ -77,14 +77,25 @@
     const art = await prepareBananchik();
     if (signal.aborted) return;
 
-    const animate = clock(signal);
+    const sceneController = new AbortController();
+    const sceneSignal = sceneController.signal;
+    const abortScene = () => sceneController.abort(signal.reason);
+    if (signal.aborted) abortScene();
+    else signal.addEventListener('abort', abortScene, {once: true});
+    const animate = clock(sceneSignal);
     const previousFocus = document.activeElement;
     const resume = pauseArena(arena);
     const {overlay, stage, caption, img, canvas, close} = mountScene('Бананчик', 'judgment-scene');
+    const skip = document.createElement('button');
+    skip.type = 'button';
+    skip.className = 'judgment-skip';
+    skip.textContent = 'Пропустить сцену';
+    skip.addEventListener('click', () => sceneController.abort('skipped'));
+    overlay.append(skip);
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const audio = window.BobrsAudio;
     const variant = id => 'bananchik-' + window.BobrsAudioScore.judgmentVariants[id];
-    const voice = audio?.hold('story','quiet',signal);
+    const voice = audio?.hold('story','quiet',sceneSignal);
     if(audio)audio.prime(['bananchik-motif',...queue.map(event=>variant(event.id)),
       'bananchik-deadlock-accent']);
     let light;
@@ -98,7 +109,14 @@
       }
     }
     overlay.addEventListener('keydown', event => {
-      if (event.key === 'Tab') event.preventDefault();
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        sceneController.abort('skipped');
+      }
+      if (event.key === 'Tab') {
+        event.preventDefault();
+        skip.focus({preventScroll: true});
+      }
     });
     document.addEventListener('visibilitychange', visibility);
     let lightTime = 0;
@@ -153,7 +171,7 @@
         await speak(line, final ? 3000 : 2000, final || queue.length > 0);
         if (final) {
           overlay.dataset.judgmentPhase = 'verdict';
-          if(coda)audio?.cue('bananchik-deadlock-accent','story',signal);
+          if(coda)audio?.cue('bananchik-deadlock-accent','story',sceneSignal);
           await speak(coda ?? verdict, 2100, false, true);
         }
       }
@@ -172,10 +190,13 @@
       await animate(reduced ? 350 : 1340, (_, f) => {
         overlay.style.setProperty('--black', String(1 - ramp(0, 1, f)));
       });
+    } catch (error) {
+      if (sceneSignal.reason !== 'skipped') throw error;
     } finally {
       // The decoded portrait is shared with the introduction. Retain the image alone.
       voice?.release();
       document.removeEventListener('visibilitychange', visibility);
+      signal.removeEventListener('abort', abortScene);
       art.remove();
       art.style.removeProperty('opacity');
       light?.dispose();

@@ -56,6 +56,9 @@
   audio.monitor(render);
   render(audio.settings());
   for (const film of document.querySelectorAll('video')) audio.registerVideo(film);
-  trigger.addEventListener('click',()=>{if(!panel.open)panel.showModal();});
+  trigger.addEventListener('click',()=>{
+    window.BobrsLobbyMusic?.startTitle();
+    if(!panel.open)panel.showModal();
+  });
   document.body.append(trigger,panel);
 })();

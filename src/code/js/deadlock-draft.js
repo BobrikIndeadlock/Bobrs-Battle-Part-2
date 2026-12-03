@@ -9,6 +9,12 @@
  const heroes=names.map((name,i)=>({name,id:i,img:null}));
  let step=0,place1=1,selected=null,flipping=false,history=[],coinResult=null;
  const active=$('dlPhase');
+ const randomHeroButton=document.createElement('button');
+ randomHeroButton.type='button';
+ randomHeroButton.id='dlRandomHero';
+ randomHeroButton.className='dl-btn secondary';
+ randomHeroButton.textContent='Случайный герой';
+ $('dlSearch').after(randomHeroButton);
  let rosters=[], lineups=[null,null], finalizing=false, finalePlayed=false, room=null;
  let run=new AbortController();
  const results=BobrsDeadlockResults.create($('dlLineups'),$('dlFinalGrid'),commitLineup);
@@ -276,6 +282,17 @@
   update();
  };
  $('dlSearch').oninput=renderHeroes;
+ randomHeroButton.onclick=()=>{
+  if(!allowed('move')||step>=order.length||!$('dlDraftScreen').classList.contains('active'))return;
+  const free=heroes.filter(hero=>!history.some(move=>move.id===hero.id));
+  if(!free.length)return;
+  const values=new Uint32Array(1);
+  crypto.getRandomValues(values);
+  selected=free[values[0]%free.length].id;
+  $('dlSearch').value='';
+  update();
+  $('dlConfirm').focus({preventScroll:true});
+ };
  $('dlConfirm').onclick=async()=>{
   if(!allowed('move')||selected===null||step>=order.length||history.some(h=>h.id===selected))return;
   if(room){room.send('move',selected);return;}
@@ -332,7 +349,7 @@
  function posterData(){
   return {
    teams:fullTeams(),assigned:lineups.map(ids=>ids.map(id=>heroArt(heroes[id]))),
-   bans:[0,1].map(side=>pictures(banned(side))),scores:rosters.map(window.BobrsBalance.sum),
+   bans:[0,1].map(side=>pictures(banned(side))),scores:rosters.map((team,side)=>window.BobrsBalance.teamScore(team,side)),
   };
  }
  function showEnd(){

@@ -411,13 +411,15 @@
 .hospital #hall92Entry:is(:hover,:focus-visible) { outline-color: #c5cbb5; box-shadow: none; }
 .hospital #hall92World { background: #172019; }
 .hospital #hall92Grit { left: 24%; top: 28%; width: 11%; height: 29%; }
-.hospital #hall92Grit img { display: block; width: 100%; height: 100%; object-fit: contain; filter: brightness(.84) saturate(.8); }
-.hospital #hall92Grit:is(:hover,:focus-visible) { outline-color: #b7bda4; box-shadow: none; }
+.hospital #hall92Artemon { position: absolute; z-index: 4; left: 65%; top: 28%; width: 11%; height: 29%; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.hospital #hall92Grit img, .hospital #hall92Artemon img { display: block; width: 100%; height: 100%; object-fit: contain; filter: brightness(.84) saturate(.8); }
+.hospital #hall92Grit:is(:hover,:focus-visible), .hospital #hall92Artemon:is(:hover,:focus-visible) { outline: 1px solid #b7bda4; box-shadow: none; }
 .hospital .ward-archive-caption {
   position: absolute; top: 59%; left: 29.5%; transform: translateX(-50%);
   width: min(32%,270px); color: #e1e3d2; text-align: center;
   font: 700 clamp(10px,1.2vw,23px)/1.3 Ward,sans-serif; text-shadow: 0 1px 4px #101710;
 }
+.hospital .ward-archive-caption.artemon { left: 70.5%; }
 .hospital .h92light { background: radial-gradient(ellipse,#becab15c,transparent 71%); }
 .hospital .h92fog { opacity: .17; }
 .hospital #hall92Dust i { background: #d6dcd0; box-shadow: none; }

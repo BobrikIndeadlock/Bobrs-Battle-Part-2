@@ -164,9 +164,26 @@
 
   async function play(signal) {
     const {overlay, stage, caption, img, canvas, close} = mountScene('Перерождение Хроноса');
-    const animate = clock(signal);
+    const sceneController = new AbortController();
+    const sceneSignal = sceneController.signal;
+    const abortScene = () => sceneController.abort(signal.reason);
+    if (signal.aborted) abortScene();
+    else signal.addEventListener('abort', abortScene, {once: true});
+    const skip = document.createElement('button');
+    skip.type = 'button';
+    skip.className = 'rebirth-skip';
+    skip.textContent = 'Пропустить сцену';
+    skip.addEventListener('click', () => sceneController.abort('skipped'));
+    overlay.append(skip);
+    overlay.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        sceneController.abort('skipped');
+      }
+    });
+    const animate = clock(sceneSignal);
     const audio = window.BobrsAudio;
-    const voice = audio?.hold('story','quiet',signal);
+    const voice = audio?.hold('story','quiet',sceneSignal);
     let turning = false;
     let light;
     try {
@@ -194,7 +211,7 @@
         if (t>=4.83 && img.src!==art[1].src) img.src = art[1].src;
         if (t>=4.83 && !turning) {
           turning = true;
-          audio?.cue('bananchik-apex','story',signal);
+          audio?.cue('bananchik-apex','story',sceneSignal);
         }
       });
 
@@ -216,7 +233,10 @@
       });
       overlay.dataset.rebirthPhase = 'return';
       await animate(1400,(_,f)=>overlay.style.setProperty('--black',String(1-ramp(0,1,f))));
+    } catch (error) {
+      if (sceneSignal.reason !== 'skipped') throw error;
     } finally {
+      signal.removeEventListener('abort', abortScene);
       voice?.release();
       light?.dispose();
       preload = null;

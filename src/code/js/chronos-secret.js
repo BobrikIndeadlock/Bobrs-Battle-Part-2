@@ -4,7 +4,7 @@
   const figure = document.getElementById('c91oChronos');
   const echoText = document.getElementById('c91oText');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const redBack = 'media/images/draft-card-back.png';
+  const redBack = 'media/city-lobby/bobrs-card-backs.png';
   let running = false;
 
   function wait(ms, signal) {

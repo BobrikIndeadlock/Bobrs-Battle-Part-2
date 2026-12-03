@@ -4,13 +4,21 @@ import { order, heroNames, players } from './draft-data.mjs';
 const costs = new Map(players.map(player => [player.id, player.cost]));
 
 export function validTeams(teams) {
+  const balance = globalThis.BobrsBalance;
+  const captainCosts = balance?.captains.map(captain => captain.cost) ?? [3, 3];
+  const pool = balance?.draftPool() ?? players.filter(player => player.id.startsWith('preset-'));
+  const allowed = new Set(pool.map(player => player.id));
+  const total = pool.reduce((sum, player) => sum + player.cost, 0) + captainCosts[0] + captainCosts[1];
   return Array.isArray(teams) && teams.length === 2 &&
     teams.every(team => {
-      if (!Array.isArray(team) || team.length !== 5 || !team.every(id => costs.has(id))) return false;
-      const score = team.reduce((total, id) => total + costs.get(id), 0);
-      return score >= 34 && score <= 36;
+      if (!Array.isArray(team) || team.length !== 5 || !team.every(id => allowed.has(id))) return false;
+      return true;
     }) &&
-    new Set(teams.flat()).size === 10;
+    new Set(teams.flat()).size === 10 &&
+    teams.every((team, side) => {
+      const score = team.reduce((sum, id) => sum + costs.get(id), captainCosts[side]);
+      return score >= Math.floor(total / 2) && score <= Math.ceil(total / 2);
+    });
 }
 
 export function matchCampaignRosters(teams, draftTeams) {

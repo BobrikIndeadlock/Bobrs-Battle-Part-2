@@ -8,6 +8,22 @@ const judgment=window.bananchikJudgment.create();
 const connections=window.characterConnections.create();
 const captains=balance.captains.map(captain=>captain.name);
 const baseCharacters=balance.players;
+const preview=document.createElement('dialog');
+preview.id='playerCardPreview';
+preview.setAttribute('aria-label','Предпросмотр карточки игрока');
+preview.innerHTML='<button type="button" class="player-preview-close" aria-label="Закрыть предпросмотр">×</button><img alt=""><strong></strong><span></span>';
+document.body.append(preview);
+preview.querySelector('button').addEventListener('click',()=>preview.close());
+preview.addEventListener('click',event=>{if(event.target===preview)preview.close();});
+function showPreview(card){
+ if(state!=='choose'||preview.open)return;
+ const image=preview.querySelector('img');
+ image.src=card.image;
+ image.alt=`Карточка ${card.name}`;
+ preview.querySelector('strong').textContent=card.name;
+ preview.querySelector('span').textContent=`${card.cost} очков`;
+ preview.showModal();
+}
 let available=[],turn=0,state='idle',teams=[[],[]],captainTurn=0,duoLock=[null,null];
 const randomInt=max=>{const r=new Uint32Array(1);if(crypto?.getRandomValues){crypto.getRandomValues(r);return r[0]%max}return Math.floor(Math.random()*max)};
 function shuffle(list){const res=[...list];for(let i=res.length-1;i>0;i--){const j=randomInt(i+1);[res[i],res[j]]=[res[j],res[i]]}return res}
@@ -147,7 +163,7 @@ function renderNumber(counter, label){
 }
 function captainUpdate(){
  captainTurn=turn%2;
- const scores=teams.map(balance.sum);
+ const scores=teams.map((team,side)=>balance.teamScore(team,side));
  const choosing=state==='choose'||state==='resolving';
  if(choosing)window.BobrsAudio?.score('draft',turn);
  $('scene').dataset.draftPhase=state;
@@ -188,7 +204,7 @@ function displayGrid(deferFaces=false){
  const grid=$('grid');
  grid.replaceChildren();
  available.forEach(hero=>{
-  const index=baseCharacters.indexOf(hero);
+  const index=balance.draftPool().findIndex(card=>card.id===hero.id);
   const button=document.createElement('button');
   button.type='button';
   button.className='tile balanced-tile';
@@ -204,11 +220,15 @@ function displayGrid(deferFaces=false){
   back.alt='';
   back.draggable=false;
   back.className='draft-card-back';
-  back.src='media/images/draft-card-back.png';
+  back.src='media/city-lobby/bobrs-card-backs.png';
   core.append(art,back);
   button.append(core,price);
   button.setAttribute('aria-controls','balancePreview');
   button.onclick=event=>balancePanel.activate(hero.id,event);
+  button.addEventListener('contextmenu',event=>{event.preventDefault();showPreview(hero);});
+  button.addEventListener('keydown',event=>{
+   if(event.code==='Space'&&!event.repeat){event.preventDefault();event.stopPropagation();showPreview(hero);}
+  });
   grid.append(button);
  });
  refreshGrid();
@@ -250,10 +270,10 @@ async function summon(){
  window.BobrsAudio?.score('summons');
  window.BobrsAudio?.cue('grimoire-open',null,controller.signal);
  $('book').disabled=true;
- available=[...baseCharacters];
+ available=balance.draftPool();
  teams=[[],[]];turn=0;duoLock=[null,null];hideChronosEvent();
  captainUpdate();
- status('Гримуар пробуждается…');
+ status(document.body.classList.contains('city-lobby') ? 'Души пробуждаются…' : 'Гримуар пробуждается…');
 
  const fx=$('fx'),grid=$('grid');
  grid.classList.add('summon-preparing','rebirth-veiled');
@@ -264,10 +284,10 @@ async function summon(){
    scene:$('scene'),grid,layer:fx,signal:controller.signal,
    onBookFrame:bookVisual?.update,
    origin:$('scene').querySelector('.hospital-book-origin'),
-   onCharge:()=>status('Все десять огней заняли свои места…'),
+   onCharge:()=>status('Все десять огней обрели форму…'),
    onReveal:()=>{
     grid.classList.replace('summon-preparing','summon-materializing');
-    status('Карты обретают форму…');
+   status('');
    },
   });
  }catch(error){
@@ -311,7 +331,7 @@ async function summon(){
  grid.classList.remove('rebirth-turning');
  state='choose';
  captainUpdate();
- window.BobrsAudio?.prime(baseCharacters.map(hero=>'pick-'+hero.id));
+ window.BobrsAudio?.prime(balance.draftPool().map(hero=>'pick-'+hero.id));
  refreshGrid();
  turnStatus();
 }
@@ -330,7 +350,7 @@ async function playSelectionVisual(hero,side,signal){
  card.innerHTML='<div class="arcane-aura"></div><div class="balanced-selected-art"></div><div class="arcane-rim"></div>';
  card.querySelector('.balanced-selected-art').append(...cardArt(hero));
  $('compareCards').replaceChildren(card);
- $('compareTitle').textContent=hero.name;
+ $('compareTitle').textContent=document.body.classList.contains('city-lobby')?'':hero.name;
  $('choiceHint').textContent='Команда '+balance.captains[side].genitive;
  panel.classList.add('visible','arcane-cinematic','arcane-ready','arcane-resolving','arcane-flare');
  const ready=await delay(820,signal);
@@ -359,7 +379,9 @@ async function waitForRoster(side, signal){
  }
 }
 
-async function pickCard(id){
+let autoPicking=false;
+async function pickCard(id, automatic=false){
+ if(autoPicking&&!automatic)return;
  if(state!=='choose')return;
  const hero=available.find(card=>card.id===id);
  if(!hero)return;
@@ -439,9 +461,48 @@ function reset(){
  $('book').disabled=false;
  $('grid').replaceChildren();
  captainUpdate();
- status('');
+ status('Герои ждут призыва');
 }
-$('book').onclick=summon;$('restart').onclick=reset;captainUpdate();status('');
-window.BobrsNewDraft={restart:reset,phase:()=>state,teams:()=>teams.map(t=>[...t])};
+const randomTeamsButton=document.createElement('button');
+randomTeamsButton.id='randomTeams';
+randomTeamsButton.type='button';
+randomTeamsButton.textContent='Случайный полный драфт';
+const randomPlayerButton=document.createElement('button');
+randomPlayerButton.id='randomPlayer';
+randomPlayerButton.type='button';
+randomPlayerButton.textContent='Случайный игрок';
+const randomActions=document.createElement('div');
+randomActions.id='draftRandomActions';
+randomActions.append(randomPlayerButton,randomTeamsButton);
+document.getElementById('scene').append(randomActions);
+async function randomPlayer(){
+ if(state!=='choose'||autoPicking)return false;
+ const legal=available.filter(card=>balance.permits(available,teams,captainTurn,card.id));
+ if(!legal.length)return false;
+ await submitPlayerCard(legal[randomInt(legal.length)].id);
+ return true;
+}
+randomPlayerButton.addEventListener('click',()=>{randomPlayer().catch(error=>console.warn('Случайный выбор остановлен:',error));});
+async function randomTeams(){
+ if(state!=='choose'||autoPicking)return false;
+ autoPicking=true;
+ randomTeamsButton.disabled=true;
+ const session=draftController;
+ try{
+  while(state==='choose'&&session===draftController&&available.length){
+   const legal=available.filter(card=>balance.permits(available,teams,captainTurn,card.id));
+   if(!legal.length)throw new Error('Нет допустимого распределения команд');
+   await pickCard(legal[randomInt(legal.length)].id,true);
+  }
+  return state==='done';
+ }finally{
+  autoPicking=false;
+  randomTeamsButton.disabled=false;
+ }
+}
+randomTeamsButton.addEventListener('click',()=>{randomTeams().catch(error=>console.warn('Случайное распределение остановлено:',error));});
+$('book').onclick=summon;$('restart').onclick=reset;captainUpdate();status('Герои ждут призыва');
+document.addEventListener('captains:chosen', captainUpdate);
+window.BobrsNewDraft={restart:reset,phase:()=>state,teams:()=>teams.map(t=>[...t]),randomTeams,randomPlayer};
 
 })();

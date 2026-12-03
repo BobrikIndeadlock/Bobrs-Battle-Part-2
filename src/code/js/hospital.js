@@ -130,9 +130,9 @@
       }
     }
     context.globalAlpha = 1;
-    if (!isWard) {
+    if (!isWard && !document.body.classList.contains('city-lobby')) {
       context.save();
-      // Register the untouched grimoire atlas to the instrument cart in the hospital plate.
+      // The city lobby uses its central table as the draft trigger.
       context.translate(768*(1-.43),674-816*.43);
       context.scale(.43,.43);
       window.grimoireVisual?.paint(context,ember?.naturalWidth ? ember : null,time,still,compact.matches);

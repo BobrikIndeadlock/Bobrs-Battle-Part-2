@@ -13,6 +13,9 @@
   const flight = scene.querySelector('.clash-flight');
   const presentation = scene.querySelector('.clash-presentation');
   const slot = scene.querySelector('.clash-image-slot');
+  const customCaptains = document.createElement('div');
+  customCaptains.className = 'clash-custom-captains';
+  slot.append(customCaptains);
   const title = scene.querySelector('.clash-title');
   const versus = scene.querySelector('.clash-versus');
   const sidePanels = [...scene.querySelectorAll('.clash-team')];
@@ -24,6 +27,8 @@
   const exports = [byId('clashExport2k'), byId('clashExport4k')];
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const movie = 'media/video/part-4-captain-clash.mp4';
+  const filmedPair = () => BobrsBalance.captains[0].image === 'media/cards/serezha.png' &&
+    BobrsBalance.captains[1].image === 'media/cards/danechek.png';
   const openingArt = 'media/ultimate-vs/opening.webp';
   const finalArt = 'media/ultimate-vs/finale.webp';
   const palette = {
@@ -109,6 +114,8 @@
     clearRun();
     setPhase('');
     roster = undefined;
+    scene.classList.remove('custom-captains');
+    customCaptains.replaceChildren();
     finalFrame.removeAttribute('src');
     for (const panel of sidePanels) panel.querySelector('.clash-squad').replaceChildren();
   }
@@ -139,9 +146,24 @@
 
   const decode = image => image.decode().catch(() => {});
   function fillPoster() {
-    finalFrame.src = finalArt;
+    const custom = scene.classList.contains('custom-captains');
+    finalFrame.src = custom ? 'media/city-lobby/lobby-draft.png' : finalArt;
+    finalFrame.alt = custom ? 'Зал противостояния капитанов' : 'Сережа и Данечек стоят друг напротив друга';
+    customCaptains.replaceChildren();
+    if (custom) {
+      const portraits = BobrsBalance.captains.map(captain => {
+        const image = new Image();
+        image.src = captain.image;
+        image.alt = `Капитан ${captain.name}`;
+        return image;
+      });
+      const versus = document.createElement('span');
+      versus.textContent = 'VS';
+      customCaptains.append(portraits[0], versus, portraits[1]);
+    }
     const cards = sidePanels.map((panel, side) => {
-      panel.querySelector('.clash-score').textContent = BobrsBalance.sum(roster[side]);
+      panel.querySelector('h2').firstChild.textContent = `${BobrsBalance.captains[side].name} `;
+      panel.querySelector('.clash-score').textContent = BobrsBalance.teamScore(roster[side], side);
       const squad = panel.querySelector('.clash-squad');
       const members = roster[side].map(member => {
         const card = document.createElement('figure');
@@ -161,7 +183,8 @@
       squad.replaceChildren(...members);
       return members;
     });
-    const ready = Promise.all([finalFrame, ...cards.flat().map(card => card.firstChild)].map(decode));
+    const ready = Promise.all([finalFrame, ...customCaptains.querySelectorAll('img'),
+      ...cards.flat().map(card => card.firstChild)].map(decode));
     return {cards, ready};
   }
 
@@ -437,6 +460,22 @@
       return;
     }
     const short = motion.matches;
+    if (scene.classList.contains('custom-captains')) {
+      scene.hidden = false;
+      scene.classList.add('visible');
+      skip.hidden = false;
+      presentation.hidden = false;
+      presentation.style.opacity = '0';
+      setPhase('captains-approach');
+      await Promise.race([poster.ready, clock(1600)]);
+      await clock(short ? 80 : 950, (_, fraction) => {
+        presentation.style.opacity = String(smooth(fraction));
+      });
+      if (signal.aborted) return;
+      await revealTeams(clock, poster);
+      showPoster();
+      return;
+    }
     scene.hidden = false;
     skip.hidden = false;
     scene.focus({preventScroll:true});
@@ -459,7 +498,8 @@
 
   function begin(animate) {
     if (session || !animate) clearRun();
-    prepare(animate);
+    scene.classList.toggle('custom-captains', !filmedPair());
+    prepare(animate && filmedPair());
     arenaWasInert = arena.inert;
     arena.inert = true;
     const controller = new AbortController();
@@ -514,6 +554,13 @@
     ctx.shadowColor = '#020305';
     ctx.shadowBlur = 30;
     fitArt(ctx,image,424,146,752,564);
+    if (scene.classList.contains('custom-captains')) {
+      const captains = [...customCaptains.querySelectorAll('img')];
+      if (captains.length === 2) {
+        fitArt(ctx,captains[0],465,170,290,490);
+        fitArt(ctx,captains[1],845,170,290,490);
+      }
+    }
     ctx.shadowBlur = 0;
     ctx.textAlign = 'center';
     ctx.fillStyle = '#eee5ce';
@@ -542,7 +589,7 @@
       ctx.fillText(BobrsBalance.captains[side].name,start+148,824);
       ctx.fillStyle = '#f0e2c6';
       ctx.font = 'bold 39px Georgia';
-      ctx.fillText(BobrsBalance.sum(roster[side]),start+236,826);
+      ctx.fillText(BobrsBalance.teamScore(roster[side], side),start+236,826);
     });
 
     glow(ctx,711,757,167,'#b4c37a45');
@@ -569,7 +616,7 @@
     const current = session;
     const images = sidePanels.map(panel => [...panel.querySelectorAll('.clash-pick img')]);
     try {
-      await Promise.all([finalFrame, ...images.flat()].map(image => image.decode()));
+      await Promise.all([finalFrame, ...customCaptains.querySelectorAll('img'), ...images.flat()].map(image => image.decode()));
       if (current !== session) return;
       const canvas = document.createElement('canvas');
       canvas.width = width;

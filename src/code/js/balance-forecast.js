@@ -4,11 +4,10 @@
   function explanation(deck, teams, side, candidate, rules) {
     const next = teams.map((team, index) => index === side ? [...team, candidate] : team);
     const costs = deck.filter(card => card !== candidate).map(card => card.cost).sort((a,b) => a-b);
-    const minimum = rules.target - 1;
-    const maximum = rules.target + 1;
+    const { minimum, maximum } = rules.targetRange(deck.filter(card => card !== candidate), next);
     for (const [index, team] of next.entries()) {
       const seats = rules.teamSize - team.length;
-      const score = rules.sum(team);
+      const score = rules.teamScore(team, index);
       const cheapest = costs.slice(0, seats).reduce((a,b) => a+b, 0);
       const dearest = costs.slice(costs.length - seats).reduce((a,b) => a+b, 0);
       const captain = rules.captains[index].genitive;
@@ -34,7 +33,7 @@
       if (index === deck.length) {
         const final = teams.map((team, i) => [...team, ...assigned[i]]);
         if (rules.canFinish([], final)) {
-          const points = rules.sum(final[side]);
+          const points = rules.teamScore(final[side], side);
           for (const card of assigned[side]) totals.get(card.id)?.add(points);
         }
         return;
@@ -48,7 +47,7 @@
     }
 
     if (legal.length) distribute(0);
-    const current = rules.sum(teams[side]);
+    const current = rules.teamScore(teams[side], side);
     const records = new Map(deck.map(card => {
       const outcomes = totals.get(card.id);
       return [card.id, {

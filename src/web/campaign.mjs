@@ -27,6 +27,8 @@ function validFirst(state) {
       !ids(state.legal, 10)) return false;
   if (state.phase === 'idle') return !state.turn && !state.deck.length && !state.legal.length;
   if (state.deck.length + state.turn !== 10 || (state.phase === 'done') !== !state.deck.length) return false;
+  const expected = new Set(balance.draftPool().map(card => card.id));
+  if ([...state.deck, ...state.teams.flat()].some(id => !expected.has(id))) return false;
   const deck = state.deck.map(id => byId.get(id));
   const teams = state.teams.map(team => team.map(id => byId.get(id)));
   if (!balance.canFinish(deck, teams)) return false;
@@ -103,6 +105,8 @@ function campaignGame() {
       allowed = maySend;
       seat = side;
       $('campaignMenu').hidden = true;
+      $('randomTeams').hidden = true;
+      $('randomTeams').disabled = true;
       first.connect(send);
       $('goDeadlock').addEventListener('click', event => {
         event.stopImmediatePropagation();
@@ -117,6 +121,7 @@ function campaignGame() {
       }
       $('book').inert = !allowed('summon');
       $('grid').inert = !allowed('choose');
+      $('randomPlayer').disabled = !allowed('choose');
       $('goDeadlock').inert = !allowed('enter');
       $('restart').inert = !allowed('restart');
     },

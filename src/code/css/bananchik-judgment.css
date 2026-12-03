@@ -23,6 +23,20 @@
 .judgment-verdict .chronos-word {
   transition-duration: 660ms;
 }
+.judgment-scene .judgment-skip {
+  position: absolute;
+  z-index: 5;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  min-height: 44px;
+  padding: .5em .9em;
+  border: 1px solid #c09a6c;
+  background: #10100fd9;
+  color: #f0dfc0;
+  font: 700 14px Ward, sans-serif;
+  cursor: pointer;
+}
+.judgment-scene .judgment-skip:focus-visible { outline: 2px solid #f0dfc0; outline-offset: 3px; }
 
 @media (orientation: portrait) {
   #rebirth.judgment-scene .rebirth-plate { top: 7svh; }

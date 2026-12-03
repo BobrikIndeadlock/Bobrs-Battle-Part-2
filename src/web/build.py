@@ -14,7 +14,7 @@ STYLES = (
     'deadlock-altar.css', 'deadlock-finale.css', 'deadlock.css',
     'audio-settings.css', 'altar-details.css', 'palette.css', 'coin.css', 'balanced-draft.css', 'hospital.css',
     'chronos-rebirth.css', 'bananchik-judgment.css', 'deadlock-evolution.css',
-    'captain-selection.css',
+    'captain-selection.css', 'city-lobby.css',
 )
 ASSETS = (
     'media/deadlock/portraits.js',
@@ -103,7 +103,8 @@ def build(output):
     (output / 'deadlock.html').write_text(template, encoding='utf-8')
     (output / 'code/js/deadlock-draft.js').write_text(controller, encoding='utf-8')
     data = 'export const order = ' + order + ';\nexport const heroNames = ' + heroes + ';\n'
-    data += 'export const players = ' + json.dumps(players, ensure_ascii=False) + ';\n'
+    roster = players + [dict(captain, id=f'captain-{index}') for index, captain in enumerate(captains)]
+    data += 'export const players = ' + json.dumps(roster, ensure_ascii=False) + ';\n'
     (output / 'online-deadlock/draft-data.mjs').write_text(data, encoding='utf-8')
     add_campaign(output, original_html)
     version_online_scripts(output)
@@ -162,6 +163,7 @@ def version_online_scripts(output):
                    'code/js/first-draft.js', 'code/js/deadlock-draft.js', 'code/js/deadlock-lineup.js',
                    'code/js/deadlock-poster.js', 'code/js/deadlock-results.js',
                    'code/js/audio-score.js', 'code/js/audio-director.js',
+                   'code/js/lobby-music.js', 'code/js/intro-gate.js',
                    'code/js/audio-settings.js', 'media/audio/bank.js',
                    'code/js/rebirth-light.js', 'code/js/chronos-rebirth.js',
                    'code/js/bananchik-judgment.js', 'code/js/character-connections.js',

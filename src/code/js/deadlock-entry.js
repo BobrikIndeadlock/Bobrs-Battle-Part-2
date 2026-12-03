@@ -27,7 +27,7 @@
     <p>Выберите режим второго этапа</p>
     <div class="deadlock-mode-actions">
       <button type="button" id="deadlockLocal" autofocus>Локально</button>
-      <a id="deadlockOnline" target="_blank" rel="noopener noreferrer">Онлайн с капитаном</a>
+      <a id="deadlockOnline" target="_blank" rel="noopener noreferrer">По сети</a>
     </div>
     <button type="button" id="deadlockModeBack">Назад</button>
   `;

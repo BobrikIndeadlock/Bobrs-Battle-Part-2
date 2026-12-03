@@ -30,7 +30,8 @@
  async function restoreCampaign(saved) {
   reset();
   if (saved.phase === 'idle') return;
-  const cards = ids => ids.map(id => baseCharacters.find(card => card.id === id));
+  const pool = balance.draftPool();
+  const cards = ids => ids.map(id => pool.find(card => card.id === id));
   available = cards(saved.deck);
   teams = saved.teams.map(cards);
   turn = saved.turn;

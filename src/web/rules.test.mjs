@@ -9,16 +9,38 @@ const { applyAction, matchCampaignRosters, moveAt, newDraft, settleDeadlock, val
   await import(new URL('online-deadlock/rules.mjs', site));
 
 test('only two complete teams of original IDs are transferable', () => {
-  const ids = players.map(player => player.id);
-  assert.equal(validTeams([ids.slice(0, 5), ids.slice(5)]), true);
-  const expensiveFirst = [...players].sort((a, b) => b.cost - a.cost).map(card => card.id);
+  const ids = players.filter(player => player.id.startsWith('preset-')).map(player => player.id);
+  const balanced = [[0, 2, 3, 4, 7].map(index => ids[index])];
+  balanced.push(ids.filter(id => !balanced[0].includes(id)));
+  assert.equal(validTeams(balanced), true);
+  const expensiveFirst = players.filter(player => player.id.startsWith('preset-')).sort((a, b) => b.cost - a.cost).map(card => card.id);
   assert.equal(validTeams([expensiveFirst.slice(0, 5), expensiveFirst.slice(5)]), false);
   assert.equal(validTeams([ids.slice(0, 5), ids.slice(0, 5)]), false);
   assert.equal(validTeams([['https://elsewhere.example/card'], ids.slice(5)]), false);
 });
 
+test('network roster accepts a player captain only when that card leaves the pool', () => {
+  const pool = players.filter(player => player.id !== 'preset-3' && player.id !== 'captain-0');
+  globalThis.BobrsBalance = { captains: [{ cost: 3 }, { cost: 9 }], draftPool: () => pool };
+  try {
+    let teams;
+    for (let mask = 0; mask < 1 << pool.length; mask++) {
+      const left = pool.filter((_, index) => mask & (1 << index));
+      if (left.length !== 5 || left.reduce((sum, card) => sum + card.cost, 3) !== 38) continue;
+      const right = pool.filter(card => !left.includes(card));
+      teams = [left.map(card => card.id), right.map(card => card.id)];
+      break;
+    }
+    assert.ok(teams);
+    assert.equal(validTeams(teams), true);
+    assert.equal(validTeams([[...teams[0].slice(0, 4), 'preset-3'], teams[1]]), false);
+  } finally {
+    delete globalThis.BobrsBalance;
+  }
+});
+
 test('campaign rosters preserve seats and order, including reconnects and older snapshots', () => {
-  const ids = players.map(player => player.id);
+  const ids = players.filter(player => player.id.startsWith('preset-')).map(player => player.id);
   const teams = [ids.slice(0, 5), ids.slice(5)];
   assert.equal(matchCampaignRosters(teams, teams), true);
   assert.equal(matchCampaignRosters([[], []], teams), false);

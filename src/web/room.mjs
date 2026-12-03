@@ -28,13 +28,13 @@ function launch() {
   if (teams !== null && room === null) {
     let roster;
     try { roster = JSON.parse(teams); } catch {}
-    if (!validTeams(roster)) throw new Error('Составы не получены. Откройте онлайн-режим из итогов первого драфта.');
     const captainParam = query.get('captains');
     if (captainParam !== null) {
       let captains;
       try { captains = JSON.parse(captainParam); } catch {}
       if (!window.BobrsCaptainSelection?.apply(captains)) throw new Error('Выбор капитанов повреждён.');
     }
+    if (!validTeams(roster)) throw new Error('Составы не получены. Откройте онлайн-режим из итогов первого драфта.');
     history.replaceState(null, '', location.pathname);
     return { side: 0, room: token(), teams: roster };
   }
@@ -259,12 +259,13 @@ export function openRoom({ side, room, offer, teams: initialTeams, game = legacy
         return;
       }
       lastPacket = Date.now();
-      if (message.type !== 'state' || !game.valid(message.draft) || !game.validTeams(message.teams, message.draft)) return;
+      if (message.type !== 'state') return;
       const selection = window.BobrsCaptainSelection;
       if (message.captains !== null && message.captains !== undefined) {
         if (!selection?.valid(message.captains)) return;
         selection.apply(message.captains);
       }
+      if (!game.valid(message.draft) || !game.validTeams(message.teams, message.draft)) return;
       if (!game.rosterIds && teams && JSON.stringify(teams) !== JSON.stringify(message.teams)) return;
       teams = message.teams;
       link = connection;

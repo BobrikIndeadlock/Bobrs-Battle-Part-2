@@ -27,6 +27,10 @@
   function mix(scene, progress, event) {
     if (event?.kind === 'film') return {group: null, stems: []};
     const name = event?.scene ?? scene;
+    if (typeof document !== 'undefined' && document.body?.classList.contains('city-lobby') &&
+        ['intake','gate','hall','summons','draft'].includes(name)) {
+      return {group: 'city-lobby', stems: name === 'intake' || name === 'gate' ? [] : [room('hall-air', .25)]};
+    }
     if (name.startsWith('bananchik-')) {
       return {group: 'bananchik', stems: [music('bananchik-motif', .68), music(name, .61)]};
     }

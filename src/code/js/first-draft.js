@@ -441,6 +441,7 @@ function showFinish(animate=true){
 }
 function reset(){
  draftController.abort();
+ window.resetDeadlockAntiban?.();
  forecastCache.reset();
  judgment.reset();
  connections.reset();

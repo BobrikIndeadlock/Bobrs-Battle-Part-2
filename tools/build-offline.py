@@ -15,31 +15,33 @@ FINAL_FRAME = 'media/ultimate-vs/finale.webp'
 
 def build(output):
     catalog = (ROOT / CATALOG).read_text(encoding='utf-8')
-    roster = re.search(r'const players = (\[[^\n]+\]);', catalog)
-    players = json.loads(roster[1])
     html = (ROOT / 'index.html').read_text(encoding='utf-8')
     paths = set()
-    for player in players:
-        image = player['image']
-        paths.add(image)
-        media_type = 'image/png' if image.endswith('.png') else 'image/jpeg'
-        original = (ROOT / image).read_bytes()
-        player['image'] = f'data:{media_type};base64,' + base64.b64encode(original).decode('ascii')
-        html = html.replace(f'src="{image}"', f'data-roster-card="{player["id"]}"')
+    for table in ('captains', 'players'):
+        roster = re.search(rf'const {table} = (\[[^\n]+\]);', catalog)
+        cards = json.loads(roster[1])
+        for card in cards:
+            image = card['image']
+            paths.add(image)
+            media_type = 'image/png' if image.endswith('.png') else 'image/jpeg'
+            payload = base64.b64encode((ROOT / image).read_bytes()).decode('ascii')
+            card['image'] = f'data:{media_type};base64,{payload}'
+            html = html.replace(f'src="{image}"', f'data-roster-card="{card["id"]}"')
+        catalog = catalog[:roster.start(1)] + json.dumps(cards, ensure_ascii=False) + catalog[roster.end(1):]
 
-    # Keep one copy of each card. Data URLs can be drawn into the PNG even on file://.
-    catalog = catalog[:roster.start(1)] + json.dumps(players, ensure_ascii=False) + catalog[roster.end(1):]
     catalog += """
 document.addEventListener('DOMContentLoaded', () => {
+  const roster = [...BobrsBalance.originalCaptains, ...BobrsBalance.players];
   for (const image of document.querySelectorAll('img[data-roster-card]')) {
-    image.src = BobrsBalance.players.find(card => card.id === image.dataset.rosterCard).image;
+    image.src = roster.find(card => card.id === image.dataset.rosterCard).image;
   }
 }, {once: true});
 """
 
     finale = (ROOT / FINALE).read_text(encoding='utf-8')
-    frame = base64.b64encode((ROOT / FINAL_FRAME).read_bytes()).decode('ascii')
-    finale = finale.replace(f"'{FINAL_FRAME}'", f"'data:image/webp;base64,{frame}'")
+    for art, media_type in ((FINAL_FRAME, 'image/webp'), ('media/city-lobby/lobby-draft.png', 'image/png')):
+        payload = base64.b64encode((ROOT / art).read_bytes()).decode('ascii')
+        finale = finale.replace(f"'{art}'", f"'data:{media_type};base64,{payload}'")
     paths.add(FINAL_FRAME)
 
     for movie in ('battle-finale.mp4', 'part-4-captain-clash.mp4'):

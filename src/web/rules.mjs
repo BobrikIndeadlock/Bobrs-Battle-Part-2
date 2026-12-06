@@ -1,24 +1,14 @@
 import '../code/js/deadlock-lineup.js';
-import { order, heroNames, players } from './draft-data.mjs';
-
-const costs = new Map(players.map(player => [player.id, player.cost]));
+import { order, heroNames } from './draft-data.mjs';
 
 export function validTeams(teams) {
   const balance = globalThis.BobrsBalance;
-  const captainCosts = balance?.captains.map(captain => captain.cost) ?? [3, 3];
-  const pool = balance?.draftPool() ?? players.filter(player => player.id.startsWith('preset-'));
-  const allowed = new Set(pool.map(player => player.id));
-  const total = pool.reduce((sum, player) => sum + player.cost, 0) + captainCosts[0] + captainCosts[1];
-  return Array.isArray(teams) && teams.length === 2 &&
-    teams.every(team => {
-      if (!Array.isArray(team) || team.length !== 5 || !team.every(id => allowed.has(id))) return false;
-      return true;
-    }) &&
-    new Set(teams.flat()).size === 10 &&
-    teams.every((team, side) => {
-      const score = team.reduce((sum, id) => sum + costs.get(id), captainCosts[side]);
-      return score >= Math.floor(total / 2) && score <= Math.ceil(total / 2);
-    });
+  const pool = new Map(balance.draftPool().map(card => [card.id, card]));
+  if (!Array.isArray(teams) || teams.length !== 2 ||
+      !teams.every(team => Array.isArray(team) && team.length === balance.teamSize &&
+        team.every(id => pool.has(id))) ||
+      new Set(teams.flat()).size !== pool.size) return false;
+  return balance.canFinish([], teams.map(team => team.map(id => pool.get(id))));
 }
 
 export function matchCampaignRosters(teams, draftTeams) {

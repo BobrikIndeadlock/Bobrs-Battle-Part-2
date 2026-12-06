@@ -2,24 +2,23 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 require('../src/code/js/balanced-draft.js');
 
-const { players, captains, permits, canFinish, sum, teamScore, targetRange } = globalThis.BobrsBalance;
-const wanted = {Аптека:9, Грит:9, Макарыч:7, Мишаня:5, Дрипс:6, Павел:7, Ануар:8, Артемон:8, Стасик:5, Митя:6};
+const { players, captains, permits, canFinish, sum, teamScore, draftResult } = globalThis.BobrsBalance;
+const wanted = {Аптека:9, Грит:9, Макарыч:7, Мишаня:5, Дрипс:6, Павел:7, Денис:2, Артемон:8, Минай:5, Митя:6};
 const full = (1 << players.length) - 1;
 const cards = mask => players.filter((_, index) => mask & (1 << index));
 
-test('ten unique cards, an exact 70 points and the new captains', () => {
+test('ten unique cards, 64 player points and 70 with both captains', () => {
   assert.deepEqual(Object.fromEntries(players.map(card => [card.name, card.cost])), wanted);
   assert.equal(new Set(players.map(card => card.id)).size, 10);
-  assert.equal(sum(players), 70);
-  assert.deepEqual(captains.map(card => card.name), ['Сережа', 'Данечек']);
+  assert.equal(sum(players), 64);
+  assert.deepEqual(captains.map(card => card.name), ['Влад', 'Данечек']);
   assert.deepEqual(captains.map(card => card.cost), [3, 3]);
 });
 
 test('exhaustive alternating draft, checked against independent complete partitions', () => {
   const validLeft = [];
   for (let mask = 0; mask <= full; mask++) {
-    if (cards(mask).length === 5 && sum(cards(mask)) + captains[0].cost ===
-        targetRange(players, [[], []]).minimum) validLeft.push(mask);
+    if (cards(mask).length === 5 && [34, 35, 36].includes(sum(cards(mask)) + captains[0].cost)) validLeft.push(mask);
   }
 
   const visited = new Map();
@@ -41,7 +40,7 @@ test('exhaustive alternating draft, checked against independent complete partiti
     if (!deck.length) {
       assert.deepEqual(teams.map(team => team.length), [5, 5]);
       assert.equal(new Set(teams.flat()).size, 10);
-      assert.equal(teamScore(teams[0], 0), teamScore(teams[1], 1));
+      assert.ok(Math.abs(teamScore(teams[0], 0) - teamScore(teams[1], 1)) <= 2);
       finishes.add(left);
       visited.set(key, 1);
       return 1;
@@ -75,10 +74,18 @@ test('exhaustive alternating draft, checked against independent complete partiti
   assert.ok(finishes.size > 0 && blocked > 0 && reopened);
   assert.ok(validLeft.some(mask => (mask & duo) === duo));
   assert.ok(validLeft.some(mask => !(mask & duo)));
-  const example = ['Грит','Аптека','Макарыч','Мишаня','Стасик'].reduce((mask, name) => mask | names.get(name), 0);
-  assert.equal(sum(cards(example)), 35);
+  const example = ['Грит','Аптека','Макарыч','Дрипс','Денис'].reduce((mask, name) => mask | names.get(name), 0);
+  assert.equal(sum(cards(example)), 33);
   assert.ok(finishes.has(example));
   assert.ok(finishes.has(full ^ example));
+  assert.deepEqual(draftResult([cards(example), cards(full ^ example)]),
+    {scores: [36, 34], margin: 2, leader: 0});
+  assert.deepEqual(draftResult([cards(full ^ example), cards(example)]),
+    {scores: [34, 36], margin: 2, leader: 1});
+  const tie = example ^ names.get('Дрипс') ^ names.get('Мишаня');
+  assert.ok(finishes.has(tie));
+  assert.deepEqual(draftResult([cards(tie), cards(full ^ tie)]),
+    {scores: [35, 35], margin: 0, leader: null});
   for (const mask of finishes) {
     const score = sum(cards(mask));
     counts[score] = (counts[score] || 0) + 1;

@@ -78,3 +78,7 @@
 @media (prefers-reduced-motion: reduce) {
   #captainSelection::backdrop { backdrop-filter: none; }
 }
+
+.captain-selection-card:is([data-key="captain-0"], [data-key="preset-2"], [data-key="preset-9"]) img {
+  object-fit: contain;
+}

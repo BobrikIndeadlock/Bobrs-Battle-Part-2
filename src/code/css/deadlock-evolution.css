@@ -427,3 +427,85 @@
 @media (prefers-reduced-motion: reduce) {
   #dlPhase .draft-impact.is-ban .draft-impact-card::after { animation: none; }
 }
+
+#dlPhase .dl-antiban {
+  width: min(100%, 37rem);
+  margin: 1rem auto 0;
+  padding: clamp(.85rem, 3vw, 1.3rem);
+  border: 1px solid #736146;
+  border-top: 2px solid #dbad6c;
+  background: linear-gradient(160deg, #292317, #141815 64%);
+  color: #ede5d0;
+  box-shadow: 0 10px 24px #0006;
+  animation: dlAntibanAppear .65s cubic-bezier(.16,.76,.32,1) both;
+}
+
+#dlPhase .dl-antiban h3 {
+  margin: 0 0 .45rem;
+  color: #f3d9aa;
+  font: normal clamp(1.05rem, 3vw, 1.55rem)/1.16 Georgia, serif;
+}
+
+#dlPhase .dl-antiban p {
+  margin: 0;
+  font: .9rem/1.45 Georgia, serif;
+}
+
+#dlPhase .dl-antiban-scores {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .55rem;
+  margin: .8rem 0;
+}
+
+#dlPhase .dl-antiban-scores div {
+  padding: .35rem .7rem;
+  border: 1px solid #695c46;
+  background: #101411;
+}
+
+#dlPhase .dl-antiban-scores .dl-antiban-leader {
+  border-color: #dbad6c;
+  background: #392b17;
+  color: #ffe3af;
+}
+
+#dlPhase .dl-antiban-scores dd {
+  margin: 0;
+  font: 700 1.5rem/1.15 Georgia, serif;
+  font-variant-numeric: tabular-nums;
+}
+
+#dlPhase .dl-antiban-entitlement {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .25rem 1rem;
+  color: #f3d9aa;
+}
+
+#dlPhase #dlCoinScreen:has(.dl-antiban:not([hidden])) .dl-coin-stage {
+  min-height: min(60dvh, 590px);
+}
+
+@media (min-width: 950px) {
+  #dlPhase #dlCoinScreen.active:has(.dl-antiban:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 29rem) minmax(0, 1fr);
+    gap: clamp(1rem, 3vw, 2.5rem);
+    align-items: center;
+    max-width: 76rem;
+    margin-inline: auto;
+  }
+
+  #dlPhase .dl-antiban { margin: 0; }
+}
+
+@keyframes dlAntibanAppear {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #dlPhase .dl-antiban { animation: none; }
+}

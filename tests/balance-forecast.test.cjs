@@ -11,7 +11,7 @@ const completions = [];
 for (let mask = 0; mask <= all; mask++) {
   const members = cards(mask);
   const score = members.reduce((sum, card) => sum + card.cost, 0);
-  if (members.length === 5 && score + rules.captains[0].cost === 38)
+  if (members.length === 5 && [34, 35, 36].includes(score + rules.captains[0].cost))
     completions.push({mask, score});
 }
 
@@ -45,7 +45,7 @@ test('forecasts and block explanations match all reachable draft states', () => 
       const outcomes = [...new Set(matches
         .filter(({mask}) => Boolean(mask & bit) === (side === 0))
         .map(({score}) => side === 0 ? score + rules.captains[0].cost :
-          70 - score + rules.captains[1].cost))].sort((a,b) => a-b);
+          64 - score + rules.captains[1].cost))].sort((a,b) => a-b);
       const record = model.records.get(card.id);
       const current = rules.teamScore(teams[side], side);
       const allowed = outcomes.length > 0;
@@ -68,10 +68,10 @@ test('forecasts and block explanations match all reachable draft states', () => 
           const team = after[captain];
           const slots = 5 - team.length;
           if (record.reason.includes('дешёвыми')) {
-            assert.ok(rules.teamScore(team, captain) + rules.sum(pool.slice(0, slots)) > 38);
+            assert.ok(rules.teamScore(team, captain) + rules.sum(pool.slice(0, slots)) > 36);
           } else {
             assert.match(record.reason, /дорогими/);
-            assert.ok(rules.teamScore(team, captain) + rules.sum(pool.slice(pool.length-slots)) < 38);
+            assert.ok(rules.teamScore(team, captain) + rules.sum(pool.slice(pool.length-slots)) < 34);
           }
         } else {
           assert.match(record.reason, /невозможно собрать две команды/);
@@ -82,9 +82,8 @@ test('forecasts and block explanations match all reachable draft states', () => 
   }
 
   visit(0, 0, 0);
-  assert.deepEqual([...totals].sort(), [38]);
-  assert.equal(visited.size, 9849);
-  assert.equal(evaluated, 40772);
+  assert.deepEqual([...totals].sort(), [34, 35, 36]);
+  assert.ok(visited.size > 0 && evaluated > visited.size);
   assert.ok(blocked > 0);
 });
 

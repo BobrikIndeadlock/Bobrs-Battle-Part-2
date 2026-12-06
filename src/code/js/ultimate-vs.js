@@ -27,8 +27,8 @@
   const exports = [byId('clashExport2k'), byId('clashExport4k')];
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const movie = 'media/video/part-4-captain-clash.mp4';
-  const filmedPair = () => BobrsBalance.captains[0].image === 'media/cards/serezha.png' &&
-    BobrsBalance.captains[1].image === 'media/cards/danechek.png';
+  const filmedPair = () => BobrsBalance.captains.every((captain, side) =>
+    captain.id === BobrsBalance.originalCaptains[side].id);
   const openingArt = 'media/ultimate-vs/opening.webp';
   const finalArt = 'media/ultimate-vs/finale.webp';
   const palette = {
@@ -39,7 +39,7 @@
     'preset-11': ['#499de4','43% 27%',-11], 'preset-12': ['#da473a','59% 61%',10],
   };
 
-  let roster, session, phase = '', arenaWasInert;
+  let roster, outcome, session, phase = '', arenaWasInert;
   let exporting = false;
   let filmMix;
   function endFilmMix() {
@@ -113,11 +113,14 @@
   function reset() {
     clearRun();
     setPhase('');
-    roster = undefined;
+    roster = outcome = undefined;
     scene.classList.remove('custom-captains');
     customCaptains.replaceChildren();
     finalFrame.removeAttribute('src');
-    for (const panel of sidePanels) panel.querySelector('.clash-squad').replaceChildren();
+    for (const panel of sidePanels) {
+      panel.classList.remove('clash-leading');
+      panel.querySelector('.clash-squad').replaceChildren();
+    }
   }
 
   function leave() {
@@ -148,7 +151,7 @@
   function fillPoster() {
     const custom = scene.classList.contains('custom-captains');
     finalFrame.src = custom ? 'media/city-lobby/lobby-draft.png' : finalArt;
-    finalFrame.alt = custom ? 'Зал противостояния капитанов' : 'Сережа и Данечек стоят друг напротив друга';
+    finalFrame.alt = custom ? 'Зал противостояния капитанов' : 'Кадр из противостояния капитанов';
     customCaptains.replaceChildren();
     if (custom) {
       const portraits = BobrsBalance.captains.map(captain => {
@@ -163,7 +166,8 @@
     }
     const cards = sidePanels.map((panel, side) => {
       panel.querySelector('h2').firstChild.textContent = `${BobrsBalance.captains[side].name} `;
-      panel.querySelector('.clash-score').textContent = BobrsBalance.teamScore(roster[side], side);
+      panel.querySelector('.clash-score').textContent = outcome.scores[side];
+      panel.classList.toggle('clash-leading', outcome.leader === side);
       const squad = panel.querySelector('.clash-squad');
       const members = roster[side].map(member => {
         const card = document.createElement('figure');
@@ -514,6 +518,7 @@
   function start(teams, animate = true) {
     if (roster || teams.some(team => team.length !== 5)) return;
     roster = teams.map(team => [...team]);
+    outcome = BobrsBalance.draftResult(roster);
     begin(animate);
   }
 

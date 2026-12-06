@@ -59,11 +59,13 @@
     const legend = document.querySelector('.dl-coin-legend');
     if (legend) legend.textContent = `Орёл — ${balance.captains[1].name} · Решка — ${balance.captains[0].name}`;
     const coinFaces = document.querySelectorAll('#dlCoin .dl-face');
-    const customCoin = selected && (selected[0] !== 'captain-0' || selected[1] !== 'captain-1');
+    const customPair = balance.captains.some((captain, side) => captain.id !== original[side].id);
     for (const [index, face] of coinFaces.entries()) {
       const image = face.querySelector('img');
       if (!image) continue;
-      const name = balance.captains[index === 0 ? 1 : 0].name;
+      const captain = balance.captains[1 - index];
+      const { name } = captain;
+      const customCoin = customPair || captain.id === 'captain-0';
       image.alt = `${index === 0 ? 'Орёл' : 'Решка'} — ${name}`;
       image.src = customCoin ? balance.captains[index === 0 ? 1 : 0].image : originalCoinImages[index];
       face.classList.toggle('dynamic-coin-face', Boolean(customCoin));
@@ -111,6 +113,7 @@
     ready: () => selected !== null,
   });
 
+  paint();
   const stage = document.getElementById('intro-stage');
   if (!stage) return;
   const book = document.getElementById('book');

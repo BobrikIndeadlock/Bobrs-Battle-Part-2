@@ -291,3 +291,9 @@ body.clash-captains-in-flight #scene .captain-frame img { visibility: hidden; }
   filter: drop-shadow(0 .06em .1em #020304);
 }
 body:has(.ultimate-vs:not([hidden])) :is(#roomBar,#campaignMenu) { visibility: hidden; }
+
+.ultimate-vs.vs-ready .clash-leading .clash-score {
+  color: #ffe1a3;
+  box-shadow: inset 0 -2px #dbad6c;
+  text-shadow: 0 0 .6em #d49c4caa;
+}

@@ -23,7 +23,7 @@ ASSETS = (
     'code/js/captain-selection.js',
     'media/images/deadlock-draft-background.jpg',
     'media/images/deadlock-finale-background.jpg',
-    'media/cards/serezha.png',
+    'media/cards/vlad.png',
     'media/cards/danechek.png',
     'media/throne/fog-haze.webp',
     'media/throne/fog-floor.webp',

@@ -17,6 +17,29 @@
  $('dlSearch').after(randomHeroButton);
  let rosters=[], lineups=[null,null], finalizing=false, finalePlayed=false, room=null;
  let run=new AbortController();
+ const antiban=$('dlAntiban');
+ let antibanAnnounced=false;
+
+ window.resetDeadlockAntiban=()=>{
+  antibanAnnounced=false;
+  antiban.hidden=true;
+ };
+
+ function announceAntiban(){
+  antiban.hidden=true;
+  if(antibanAnnounced)return;
+  const {scores,margin,leader}=window.BobrsBalance.draftResult(rosters);
+  if(leader===null)return;
+  setText('dlAntibanTitle', 'Право на антибан у команды '+captains[leader].genitive);
+  setText('dlAntibanMargin', 'Перевес '+margin+' очка');
+  for(const [side,team] of Array.from(antiban.querySelector('.dl-antiban-scores').children).entries()){
+   team.classList.toggle('dl-antiban-leader', side===leader);
+   team.querySelector('dt').textContent=captains[side].name;
+   team.querySelector('dd').textContent=scores[side];
+  }
+  antibanAnnounced=true;
+  antiban.hidden=false;
+ }
  const results=BobrsDeadlockResults.create($('dlLineups'),$('dlFinalGrid'),commitLineup);
  const allowed=kind=>!animating&&!flipping&&(!room||room.allowed(kind));
  let posterUrl;
@@ -222,12 +245,14 @@
   $('dlFlip').style.display='';
   $('dlEnter').style.display='none';
   $('dlSearch').value='';
+  announceAntiban();
   screen('dlCoinScreen');
   active.classList.add('active');
   window.BobrsAudio?.prime(['dl-coin-spin','dl-coin-land','dl-coin-order','dl-pick','dl-pick-land','dl-ban','dl-ban-land','dl-assign','dl-ready','deadlock-finale']);
   fitCoin();
   document.body.style.overflow='hidden';
   refreshControls();
+  if(!antiban.hidden)antiban.focus({preventScroll:true});
  }
  window.openDeadlockDraft=()=>begin();
 

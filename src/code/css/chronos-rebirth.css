@@ -70,6 +70,18 @@
   text-shadow: 0 2px 4px #000;
 }
 .rebirth-captions p { margin: 0 0 .12em; }
+.rebirth-captions.voice-captions p .chronos-word {
+  display: inline-block;
+  opacity: 0;
+  transform: none;
+  transition: none;
+}
+.rebirth-captions.voice-captions p .chronos-word.spoken { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .rebirth-captions.voice-captions p .chronos-word {
+    transition: opacity 70ms ease-out;
+  }
+}
 .rebirth-captions .rebirth-verdict { color: #f5ca88; font-weight: bold; }
 .rebirth-captions .rebirth-verdict .chronos-word { transition-duration: 540ms; }
 #rebirth[data-rebirth-phase="departure"] .rebirth-dialog { opacity: var(--name); }

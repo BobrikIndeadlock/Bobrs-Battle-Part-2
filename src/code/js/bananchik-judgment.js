@@ -73,7 +73,7 @@
   }
 
   async function show(queue, arena, signal) {
-    const {clock, mountScene, ramp, revealWords, prepareBananchik} = window.chronosRebirth.cinema;
+    const {clock, mountScene, ramp, revealWords, playVoice, prepareBananchik} = window.chronosRebirth.cinema;
     const art = await prepareBananchik();
     if (signal.aborted) return;
 
@@ -168,11 +168,32 @@
         if(audio)voice?.set(variant(id));
         overlay.dataset.judgmentPhase = 'monologue';
         const final = id === 'verdict' || !!coda;
-        await speak(line, final ? 3000 : 2000, final || queue.length > 0);
-        if (final) {
+        function enterCoda() {
           overlay.dataset.judgmentPhase = 'verdict';
-          if(coda)audio?.cue('bananchik-deadlock-accent','story',sceneSignal);
-          await speak(coda ?? verdict, 2100, false, true);
+          caption.classList.add('judgment-verdict');
+          if (coda) audio?.cue('bananchik-deadlock-accent', 'story', sceneSignal);
+        }
+
+        caption.classList.remove('judgment-verdict');
+        caption.style.opacity = '1';
+        const start = lightTime;
+        const voiced = await playVoice(caption, id, lit, sceneSignal, {
+          onFrame(ms) {
+            lightTime = start + ms / 1000;
+            light.draw(lightTime, 0, 0, .66);
+          },
+          onCoda: final ? enterCoda : undefined,
+        });
+        if (voiced) {
+          if (queue.length) {
+            await lit(440, (_, fraction) => { caption.style.opacity = String(1 - fraction); });
+          }
+        } else {
+          await speak(line, final ? 3000 : 2000, final || queue.length > 0);
+          if (final) {
+            enterCoda();
+            await speak(coda ?? verdict, 2100, false, true);
+          }
         }
       }
 

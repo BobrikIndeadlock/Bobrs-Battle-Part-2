@@ -33,6 +33,8 @@ ASSETS = (
     'media/chronos/bananchik.png',
     'code/js/chronos-secret.js',
     'code/js/chronos-rebirth.js',
+    'code/js/scene-voice.js',
+    'media/voice/cues.js',
     'code/js/rebirth-light.js',
     'code/js/bananchik-judgment.js',
     'code/js/deadlock-lineup.js',
@@ -166,6 +168,7 @@ def version_online_scripts(output):
                    'code/js/lobby-music.js', 'code/js/intro-gate.js',
                    'code/js/audio-settings.js', 'media/audio/bank.js',
                    'code/js/rebirth-light.js', 'code/js/chronos-rebirth.js',
+                   'code/js/scene-voice.js', 'media/voice/cues.js',
                    'code/js/bananchik-judgment.js', 'code/js/character-connections.js',
                    'code/js/connections-materials.js', 'code/js/connections-geometry.js',
                    'code/js/connections-renderer.js', 'code/js/ultimate-vs.js')

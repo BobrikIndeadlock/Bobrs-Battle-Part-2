@@ -28,6 +28,7 @@
   let activeLoads = 0;
   const tasks = [];
   let output;
+  const speechDucks = new Set();
   const mediaAbort = new AbortController();
 
   function ramp(param, target, time = .16) {
@@ -53,10 +54,28 @@
   function levels() {
     if (ctx && gains) {
       ramp(gains.master.gain, pageHidden || settings.muted ? 0 : settings.master);
-      for (const key of ['music','ambience','sfx']) ramp(gains[key].gain,settings[key]);
+      mixBeds();
+      ramp(gains.sfx.gain, settings.sfx);
     }
     for (const media of videos.keys()) applyVideo(media);
     for (const listener of listeners) listener({...settings});
+  }
+
+  function mixBeds() {
+    if (!gains) return;
+    const speech = speechDucks.size > 0;
+    for (const key of ['music', 'ambience']) {
+      ramp(gains[key].gain, settings[key] * (speech ? .23 : 1), speech ? .14 : .38);
+    }
+  }
+
+  function duckForSpeech() {
+    const token = {};
+    speechDucks.add(token);
+    mixBeds();
+    return () => {
+      if (speechDucks.delete(token)) mixBeds();
+    };
   }
 
   function change(key, value) {
@@ -356,7 +375,7 @@
   window.addEventListener('pageshow',visibility);
 
   window.BobrsAudio = Object.freeze({
-    score:locationScore, hold, cue, prime, reset, registerVideo, change,
+    score:locationScore, hold, cue, prime, reset, registerVideo, change, duckForSpeech,
     settings:()=>({...settings}), monitor(listener){listeners.add(listener);return ()=>listeners.delete(listener);},
   });
 })();

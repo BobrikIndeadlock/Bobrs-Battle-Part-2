@@ -42,7 +42,7 @@
     return preload;
   }
 
-  // This clock advances only while the scene is visible. Timed cues and words share it.
+  // Visual transitions and text-only cues pause while the scene is hidden.
   function clock(signal) {
     return function animate(duration, update = () => {}) {
       return new Promise((resolve, reject) => {
@@ -113,13 +113,19 @@
     return {cues,duration:cues.at(-1).at+2000};
   }
 
-  function speak(caption, actor, lineIndex, animate, onFrame) {
-    const paragraphs = window.chronosCinema.prepare(caption,lines[lineIndex]);
-    if (lineIndex===1) caption.lastElementChild.classList.add('rebirth-verdict');
+  async function speak(caption, lineIndex, animate, signal, onFrame) {
+    const id = lineIndex === 0 ? 'rebirth-chronos' : 'rebirth-bananchik';
+    const options = {onFrame, verdict: lineIndex === 1};
+    if (await playVoice(caption, id, animate, signal, options)) return;
+    const paragraphs = window.chronosCinema.prepare(caption, lines[lineIndex]);
+    if (options.verdict) caption.lastElementChild.classList.add('rebirth-verdict');
     const words = paragraphs.map(line => line.map(word => word.textContent));
-    const {cues,duration} = speechPlan(words,lineIndex===1);
-    caption.setAttribute('aria-label',actor+ '. '+lines[lineIndex].join(' '));
-    return revealWords(paragraphs,{cues,duration},animate,onFrame);
+    return revealWords(paragraphs, speechPlan(words, options.verdict), animate, onFrame);
+  }
+
+  function revealWord(word) {
+    word.classList.add('spoken');
+    word.removeAttribute('aria-hidden');
   }
 
   function revealWords(paragraphs, {cues,duration}, animate, onFrame) {
@@ -128,12 +134,55 @@
 
     return animate(duration,time => {
       onFrame?.(time);
-      while (cursor<cues.length && cues[cursor].at<=time) {
-        const word = elements[cursor++];
-        word.classList.add('spoken');
-        word.removeAttribute('aria-hidden');
-      }
+      while (cursor<cues.length && cues[cursor].at<=time) revealWord(elements[cursor++]);
     });
+  }
+
+  async function playVoice(caption, id, animate, signal, {onFrame, verdict, onCoda} = {}) {
+    const voice = window.BobrsSceneVoice;
+    const track = voice?.tracks[id];
+    if (!track) {
+      caption.classList.remove('voice-captions');
+      return false;
+    }
+
+    const paragraphs = window.chronosCinema.prepare(caption,
+      track.paragraphs.map(words => words.map(([, , text]) => text).join(' ')));
+    caption.classList.add('voice-captions');
+    if (verdict) caption.lastElementChild.classList.add('rebirth-verdict');
+
+    const cues = track.paragraphs.flat();
+    const elements = paragraphs.flat();
+    const codaStart = onCoda ? cues.length - paragraphs.at(-1).length : -1;
+    const coda = codaStart > 0 ? caption.lastElementChild : null;
+    if (coda) coda.hidden = true;
+    let cursor = 0;
+    let speechTime = 0;
+
+    function reveal(time) {
+      speechTime = time;
+      while (cursor < cues.length && cues[cursor][0] <= time) {
+        if (coda && cursor === codaStart) {
+          for (const paragraph of [...caption.children].slice(0, -1)) paragraph.remove();
+          coda.hidden = false;
+          onCoda();
+        }
+        revealWord(elements[cursor++]);
+      }
+      onFrame?.(time * 1000);
+    }
+
+    if (!await voice.play(id, reveal, signal)) {
+      // Keep a readable transcript available after a media or autoplay failure.
+      if (coda && cursor < codaStart) {
+        reveal(cues[codaStart - 1][0]);
+        await animate(Math.max(1800, codaStart * 210));
+      }
+      reveal(cues.at(-1)[0]);
+      const wordsLeft = coda ? paragraphs.at(-1).length : cues.length;
+      await animate(Math.max(2000, wordsLeft * 210), ms => onFrame?.(speechTime * 1000 + ms));
+    }
+    return true;
   }
 
   function mountScene(label, className = '') {
@@ -198,7 +247,7 @@
       voice?.set('chronos');
       img.src = art[0].src;
       await animate(1650,(_,f)=>stage.style.opacity = ramp(0,1,f));
-      await speak(caption,'Хронос',0,animate);
+      await speak(caption,0,animate,sceneSignal);
       caption.replaceChildren();
 
       overlay.dataset.rebirthPhase = 'transformation';
@@ -220,7 +269,7 @@
         overlay.style.setProperty('--name',String(ramp(0,1,f)));
         light.draw(7+ms/1000,0,0,.8*f);
       });
-      await speak(caption,'Бананчик',1,animate,ms=>light.draw(8+ms/1000,0,0,.8));
+      await speak(caption,1,animate,sceneSignal,ms=>light.draw(8+ms/1000,0,0,.8));
       caption.replaceChildren();
       overlay.dataset.rebirthPhase = 'departure';
       voice?.set('quiet');
@@ -246,7 +295,7 @@
 
   window.chronosRebirth = {
     prepare,play,
-    cinema: {clock,mountScene,ramp,revealWords,prepareBananchik},
+    cinema: {clock,mountScene,ramp,revealWords,playVoice,prepareBananchik},
   };
   if (typeof module !== 'undefined') module.exports = {speechPlan,lines};
 })();
